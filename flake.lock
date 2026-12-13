@@ -1,0 +1,59 @@
+{
+  "nodes": {
+    "mu300-kernel": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796803518,
+        "narHash": "sha256-K2u1ll2ky7zBVM702Q2lQq8fi9v7/elM9yorJMG23pQ=",
+        "type": "tarball",
+        "url": "https://github.com/dikeckaan/mu300-linux/releases/download/v2026.12.09.1/mu300-kernel-7.3.tar.gz"
+      },
+      "original": {
+        "type": "tarball",
+        "url": "https://github.com/dikeckaan/mu300-linux/releases/download/v2026.12.09.1/mu300-kernel-7.3.tar.gz"
+      }
+    },
+    "mu300-linux": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796803129,
+        "narHash": "sha256-ZuAI8BMENIgr+z0tEVI8fPN+UZox8SJupcwjJ0Qjy7s=",
+        "owner": "dikeckaan",
+        "repo": "mu300-linux",
+        "rev": "8fb6350518c6b49b983f6bff511704a2bc166488",
+        "type": "github"
+      },
+      "original": {
+        "owner": "dikeckaan",
+        "ref": "v2026.12.09.1",
+        "repo": "mu300-linux",
+        "type": "github"
+      }
+    },
+    "nixpkgs": {
+      "locked": {
+        "lastModified": 1796087880,
+        "narHash": "sha256-P2MPChVGraSc3Lt8RCUpTwu07reSinLxqmVV/rzq2io=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "c555305170f8bdcc9d420912c04cdf3d6d61d08c",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "c555305170f8bdcc9d420912c04cdf3d6d61d08c",
+        "type": "github"
+      }
+    },
+    "root": {
+      "inputs": {
+        "mu300-kernel": "mu300-kernel",
+        "mu300-linux": "mu300-linux",
+        "nixpkgs": "nixpkgs"
+      }
+    }
+  },
+  "root": "root",
+  "version": 7
+}
