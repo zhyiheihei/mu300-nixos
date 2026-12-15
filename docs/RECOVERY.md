@@ -94,6 +94,12 @@
 
 面板中文化补全：`pkgs/mu300-panel/i18n/zh_CN.json` 从 381 条补到 686 条，覆盖页面里所有 `_('…')` 字面量；`.#checks.aarch64-linux.panel-i18n`（`tests/panel-i18n.nix`）在构建期跑两件事——用 node 把 `i18n-boot.js` 放进 vm 里对 `zh-CN`/`zh`/`zh-Hans-CN`/`zh-TW`/`cmn-Hans-CN`/`zh-cn` 断言选到 `zh_CN`、对 `en`/`ja`/`de` 断言保持英文，以及用 python 断言页面每个 `_()` 字面量都在 `po.zh_CN.js` 里。
 
+- **fleet 部署已走 colmena**：`nix run .#colmena -- apply --on f50`。三个前提：目标机 `nix-daemon` 打开（否则 `cannot connect to socket at /nix/var/nix/daemon-socket/socket`）；`deployment.buildOnTarget = false`（aarch64 闭包由 fleet 构建机编，手机上要十几分钟）；`nixos-secrets` 的每个 secret 都用设备真实 age 收件人重新 `updatekeys` 过（早先一次 rekey 用的是 `host.nix` 里那把旧公钥推出的占位收件人，`sops-install-secrets` 报 `0 successful groups required, got 0`）。
+- **userborn 与 preservation 的冲突**：`passwordFilesLocation = /nix/persistent/var/lib/nixos`，而 `/var/lib` 又被 preservation bind 到 `/nix/persistent/var/lib`，userborn 的 `ExecStartPost` 把 passwd/group/shadow/subuid/subgid 只读自 bind，下一次 activation 的 `ExecStartPre umount` 因为路径是同一个 inode 的另一个视图而失败，rename 得到 `EBUSY`（`Failed to rename .../group.tmp2: Device or resource busy`）。现场 `umount /var/lib/nixos/<f>` 再 `systemctl start userborn` 即恢复，之后 activation 部署正常。
+- **Wi-Fi 只有 5（802.11ac）**：`iw list` 里 HE 能力项为 0，信道宽度上限 80 MHz；在跑的是 `hw_mode=a + ieee80211ac=1 + vht_oper_chwidth=1`（ch36 / 80 MHz），mu300 的 OpenWrt 实现同样只写 ac。真机同一时刻只能起一个 AP。
+- **ZeroTier**：fleet 的传输网卡白名单按已知 WAN/LAN 接口名前缀生成，不含板子的 `sipa_eth*`，守护进程只绑到 br-lan 永远 OFFLINE；fleet 主机配置里按 router 主机给 `ppp` 的做法补了 `sipa_eth`，另外控制器（tencent-cn）要部署过一次才会登记新成员。现在 `ONLINE`，`198.18.0.133/24`。
+- **供电**：5G 数据口 `sipa_eth0` 起来的瞬间整机掉电是供电不足（不是看门狗、不是软件），带充电器/供电 hub 后稳定。
+
 **仍未完成**：这一版（`zm49…-mu300-rootfs-nixos`）构建成功但没装到设备上——部署前的 `scp` 阶段设备进入启动循环（见下节）。所以上面四个修复在真机上还没有验收。
 
 ## 2026-12-15 下午：SD 卡上的集群镜像启动循环
