@@ -34,6 +34,7 @@ let
     nftables
     procps
     util-linux
+    (if builtins.elem "mount" pkgs.util-linux.outputs then pkgs.util-linux.mount else pkgs.util-linux)
     which
     ethtool
     systemd
@@ -59,12 +60,10 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    # modem_control and refnotify switch to uid 1000 themselves; the account has
-    # to be that uid, and the device nodes are handed to it by
-    # ueventd-perms.sh, or the modem never starts.
+    # android-run switches these daemons to mu300vnd when setpriv supports it;
+    # ueventd-perms.sh assigns their device nodes to the same account.
     users.groups.mu300vnd = { };
     users.users.mu300vnd = {
-      uid = 1000;
       group = "mu300vnd";
       isSystemUser = true;
       description = "MU300 Android vendor daemons (modem_control, refnotify)";
@@ -99,6 +98,9 @@ in
           # the node appears a few seconds after sysinit starts on mainline
           ExecStartPre = "${pkgs.bash}/bin/sh -c 'for i in $(seq 1 60); do [ -e /dev/modem ] || [ -e /dev/pmsys ] && exit 0; sleep 1; done; echo \"no /dev/modem after 60 s\" >&2; exit 1'";
           ExecStart = "/opt/mu300/bin/android-vendor-start";
+          # the power lamp follows the system, as the project's fixups unit does
+          ExecStartPost = "/opt/mu300/bin/mu300-led power on";
+          ExecStop = "/opt/mu300/bin/mu300-led power off";
           Restart = "on-failure";
           RestartSec = 3;
         };
@@ -139,12 +141,25 @@ in
         };
       };
 
+      mu300-modem-log = {
+        description = "MU300 modem log channel drain";
+        after = [ "mu300-extra-modules.service" ];
+        wants = [ "mu300-extra-modules.service" ];
+        wantedBy = [ "multi-user.target" ];
+        path = tools;
+        serviceConfig = {
+          ExecStart = "/opt/mu300/bin/modem-log-drain";
+          Restart = "always";
+          RestartSec = 10;
+        };
+      };
+
       mu300-atd = {
         description = "MU300 modem AT channel keeper (nr1)";
         unitConfig = {
           ConditionPathExists = [
-            "/dev/stty_nr1"
-            "/dev/stty_nr4"
+            "|/dev/stty_nr1"
+            "|/dev/stty_nr4"
           ];
           StartLimitIntervalSec = 0;
         };
@@ -163,8 +178,8 @@ in
         description = "MU300 modem AT channel keeper, second channel (nr2) for mobile data";
         unitConfig = {
           ConditionPathExists = [
-            "/dev/stty_nr2"
-            "/dev/stty_nr5"
+            "|/dev/stty_nr2"
+            "|/dev/stty_nr5"
           ];
           StartLimitIntervalSec = 0;
         };

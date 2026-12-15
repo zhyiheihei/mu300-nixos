@@ -47,6 +47,41 @@
       cross = {
         nixpkgs.buildPlatform = lib.mkDefault "x86_64-linux";
         nixpkgs.hostPlatform = lib.mkDefault system;
+        # nixpkgs puts help2man in sscg's buildInputs (the target's), so a
+        # cross build cannot find it while configuring ("Program 'help2man' not
+        # found"), and cockpit depends on sscg. Move it where a build-time tool
+        # belongs; drop this once nixpkgs does.
+        nixpkgs.overlays = [
+          (final: prev: {
+            sscg = prev.sscg.overrideAttrs (old: {
+              nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ prev.buildPackages.help2man ];
+              buildInputs = builtins.filter (x: (x.pname or x.name or "") != "help2man") (old.buildInputs or [ ]);
+            });
+            # cockpit lists pam as a native build input only, so a cross build
+            # never sees security/pam_appl.h for the target.
+            cockpit = prev.cockpit.overrideAttrs (old: {
+              buildInputs = (old.buildInputs or [ ]) ++ [ prev.linux-pam ];
+              # gdbus-codegen runs during the build: a target glib gives no such
+              # tool, so the build platform's glib has to be in nativeBuildInputs.
+              nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ prev.buildPackages.glib ];
+              # cockpit's patchShebangs rewrites the bridge's `#!/usr/bin/env
+              # python3` to the *build* platform's python, whose store path does
+              # not exist on the device; cockpit-session then runs the file with
+              # bash ("import: command not found") and every login fails with
+              # status 2 after PAM has already accepted the password.
+              # every python entry point, not just the bridge: cockpit-askpass
+              # (sudo elevation) hit the same missing build-platform python.
+              postFixup = (old.postFixup or "") + ''
+                buildPy=${prev.buildPackages.python3}/bin/python3
+                ${prev.buildPackages.gnugrep}/bin/grep -rlF "$buildPy" $out 2>/dev/null |
+                  while read -r f; do
+                    ${prev.buildPackages.gnused}/bin/sed -i \
+                      '1s|^#!.*python3.*$|#!${prev.python3}/bin/python3|' "$f"
+                  done
+              '';
+            });
+          })
+        ];
       };
 
       mkBoard =
@@ -72,6 +107,7 @@
     {
       nixosModules.default = module;
       nixosModules.mu300 = module;
+      nixosModules.fleet = ./modules/mu300-fleet.nix;
 
       nixosConfigurations.f50 = f50;
 
@@ -85,6 +121,25 @@
       packages.${system} = {
         default = mkRootfs f50;
         rootfs = mkRootfs f50;
+      };
+
+      checks.x86_64-linux.rootfs-invariants = import ./pkgs/mu300-check.nix {
+        inherit pkgs;
+        rootfs = mkRootfs f50;
+      };
+      checks.x86_64-linux.try-boot = import ./tests/try-boot.nix { inherit pkgs; };
+      checks.${system} = {
+        rootfs-invariants = import ./pkgs/mu300-check.nix {
+          inherit pkgs;
+          rootfs = mkRootfs f50;
+        };
+        # the check has to fail on a broken image: a test of the test
+        invariants-reject-broken = import ./tests/self-check.nix { inherit pkgs; };
+        # the revert that puts the previous system back is a decision, not a
+        # deployment: counted, reverted, and never pointing boot-os at nothing
+        try-boot = import ./tests/try-boot.nix { inherit pkgs; };
+        # a Chinese browser has to get the Chinese page, whatever tag it sends
+        panel-i18n = import ./tests/panel-i18n.nix { inherit pkgs mu300-linux; };
       };
 
       formatter.${system} = pkgs.nixfmt;

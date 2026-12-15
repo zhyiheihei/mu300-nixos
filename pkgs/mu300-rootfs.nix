@@ -30,6 +30,25 @@ let
     patchShebangs $out
   '';
 
+  # The two helpers the project ships as static arm64 binaries: the button
+  # reader (mu300-buttons is a shell script that reads its stdout) and the
+  # Bluetooth PSKey uploader bluetooth-start runs before btattach.
+  helpers = pkgs.runCommand "mu300-helpers" {
+    # A fully static toolchain: the board's userland has glibc from the store,
+    # but the helpers are run by shell scripts before /nix is worth trusting.
+    nativeBuildInputs = [
+      pkgs.pkgsStatic.stdenv.cc
+      pkgs.bash
+    ];
+  } ''
+    mkdir -p $out/bin
+    $CC -O2 -static -o $out/bin/mu300-keys ${mu300-linux}/tools/keys/mu300-keys.c
+    $CC -O2 -static -o $out/bin/mu300-bt-init ${mu300-linux}/tools/bt-init/mu300-bt-init.c
+    # liblog's sink: android-vendor-start starts it before the vendor daemons and
+    # without it their output is lost (and the start script logs a missing file)
+    $CC -O2 -static -o $out/bin/logdw ${mu300-linux}/tools/logdw/logdw.c
+  '';
+
   # Directories the projects' scripts and systemd expect before activation
   # has ever run.
   skeleton = [
@@ -85,9 +104,11 @@ pkgs.runCommand "mu300-rootfs-${systemName}" {
   while read -r path; do
     name=$(basename "$path")
     # The project's kernel is not a store object here: it lives in the boot
-    # image and in lib/modules below.
+    # image and in lib/modules below. Match the kernel by its own name only:
+    # `*-linux-[0-9]*` also matched util-linux-2.42.4-mount and silently
+    # dropped the mount/mkswap outputs the units run.
     case "$name" in
-      *-linux-[0-9]*|*-linux-[0-9]*-modules) continue ;;
+      linux-[0-9]*|linux-modules-[0-9]*|linux-headers-[0-9]*) continue ;;
     esac
     cp -a "$path" "$root/nix/store/"
     copied=$((copied + 1))
@@ -106,8 +127,24 @@ pkgs.runCommand "mu300-rootfs-${systemName}" {
     if [ -e "${mu300-kernel}/$f" ]; then cp -a "${mu300-kernel}/$f" "$root/lib/modules/${kernelRelease}/"; fi
   done
 
+  # modprobe is useless without modules.dep: the bundle ships the modules but not
+  # the dependency index, and every modprobe-by-name in the project's scripts
+  # (thermal, LEDs, SAR, the Wi-Fi driver) failed with "Module not found".
+  # depmod only reads the module headers, so the host's copy works on an
+  # aarch64 tree.
+  ${pkgs.buildPackages.kmod}/bin/depmod -b "$root" "${kernelRelease}"
+
   # The project's userland at its fixed paths.
   cp -a ${userland}/opt/mu300 "$root/opt/mu300"
+  # the store copy's directories are read-only until the patchShebangs step
+  chmod u+w "$root/opt/mu300/bin"
+  cp -a ${helpers}/bin/mu300-keys ${helpers}/bin/mu300-bt-init ${helpers}/bin/logdw "$root/opt/mu300/bin/"
+
+  # Vendor firmware blobs (Wi-Fi board config, WCN modem, Bluetooth PSKey, GNSS,
+  # the regulatory database) copied off the device's stock image. They lived
+  # only in whatever system directory was deployed by hand before.
+  mkdir -p "$root/lib/firmware"
+  cp -a ${../firmware}/. "$root/lib/firmware/"
   cp -a ${userland}/usr/libexec "$root/usr/libexec"
   cp -a ${userland}/usr/share "$root/usr/share"
 
@@ -144,10 +181,7 @@ pkgs.runCommand "mu300-rootfs-${systemName}" {
   mkdir -p "$root/etc/mu300"
   echo linux > "$root/etc/mu300/default-boot"
 
-  # The rescue shell of sbin/init is opt-in: it is an unauthenticated root
-  # telnet on the USB gadget, so it only runs while this marker exists. Remove
-  # it from the image once the system is proven.
-  : > "$root/etc/mu300/rescue"
+  # Unauthenticated USB rescue requires an explicit marker on the installed system.
 
   echo "packing"
   cd "$root"

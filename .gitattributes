@@ -1,0 +1,3 @@
+# Vendor firmware blobs: byte-exact copies off the device. Any end-of-line or
+# whitespace normalisation would change them, and the ini files are CRLF.
+firmware/** -text -diff

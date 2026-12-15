@@ -47,7 +47,13 @@ rescue() {
 
 say "start root=$("$BB" awk '$2 == "/" { print $1 }' /proc/mounts 2>/dev/null)"
 
-[ -x "$T/init" ] || rescue "no $T/init"
+if [ ! -x "$T/init" ]; then
+    if [ -f /etc/mu300/rescue ]; then
+        rescue "no $T/init"
+    fi
+    say "no $T/init; unauthenticated rescue disabled"
+    while :; do "$BB" sleep 3600; done
+fi
 
 # A boot that never opens sshd is a boot nobody can look at, and the board has
 # no console. The shell is an unauthenticated root telnet on the USB gadget, so

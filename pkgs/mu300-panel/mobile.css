@@ -1,0 +1,37 @@
+/* Phone widths: the page is a desktop grid of cards with dense key/value rows
+   and a tab strip. Below 700px the cards stack, the tabs scroll sideways, rows
+   become two lines and every control is a finger-sized target. Nothing here
+   applies above 700px. */
+@media (max-width: 700px) {
+    #app { padding: 10px 12px; }
+    h1 { font-size: 1.25rem; margin-bottom: 8px; }
+    h2 { font-size: .98rem; }
+    h3 { margin: 14px 0 4px; }
+
+    /* the tab strip scrolls instead of wrapping into four lines */
+    .mu-tabs { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; gap: 0;
+        -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+    .mu-tabs::-webkit-scrollbar { display: none; }
+    .mu-tab { flex: 0 0 auto; white-space: nowrap; padding: 10px 12px; min-height: 44px; }
+
+    .mu-grid { grid-template-columns: 1fr; gap: 12px; }
+    .mu-card { padding: 12px; border-radius: 4px; }
+
+    /* a row reads as label above value; right-aligned text is unreadable here */
+    .mu-row { flex-direction: column; gap: 2px; padding: 6px 0; }
+    .mu-v { text-align: left; }
+    .mu-row .mu-btn { margin: 6px 0 0; }
+
+    input, textarea, select { max-width: none; width: 100%; padding: 9px 10px; }
+    .mu-btn { min-height: 42px; padding: 9px 16px; margin: 6px 6px 0 0; }
+    .mu-actions .mu-check.mu-band { margin: 6px 12px 6px 0; }
+
+    /* wide tables scroll rather than push the layout */
+    .mu-table { display: block; overflow-x: auto; white-space: nowrap; }
+    .mu-table th, .mu-table td { padding: 6px 10px 6px 0; }
+    .mu-table td input, .mu-table td select { max-width: none; min-width: 9em; }
+
+    .mu-pre { max-height: 300px; font-size: 11px; }
+    .mu-toast { font-size: .95em; }
+    details summary { padding: 6px 0; }
+}

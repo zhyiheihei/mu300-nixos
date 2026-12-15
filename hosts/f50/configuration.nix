@@ -13,18 +13,42 @@
   lantian.mu300 = {
     enable = true;
     modem.enable = true;
+    router.enable = true;
     systemName = "nixos";
+    # the project's Cockpit page on the LAN, the same one the Ubuntu image has
+    panel = true;
+    lockSlot = true;
     authorizedKeys = [ (builtins.readFile ./authorized_keys) ];
   };
 
   networking.hostName = "f50";
   time.timeZone = "Asia/Shanghai";
-  system.stateVersion = "25.11";
+  # the fleet forces its own; standalone this one applies
+  system.stateVersion = lib.mkDefault "25.11";
 
   # The gadget functions the initramfs binds: ECM (Linux/macOS) and RNDIS
   # (Windows), plus a second RNDIS function in "multi" mode. One bridge, one
   # dnsmasq, the LAN the project's lan-start builds - 192.168.77.1/24 on an F50.
+  networking.useDHCP = false;
+  services.resolved.enable = true;
+  environment.etc."mu300/hotspot.conf" = {
+    mode = "0600";
+    text = ''
+      SSID=moli-pocket-wifi
+      PSK=88888888
+      BAND=5
+      CHANNEL=auto
+      COUNTRY=CN
+    '';
+  };
+  # The project's own scripts bring the network up (mobile data, br-lan) and
+  # the mobile interface is not ready within any short wait-online timeout, so
+  # the unit only failed and left the boot degraded. Cockpit's socket does not
+  # need it.
+  systemd.network.wait-online.enable = false;
+
   systemd.network = {
+    enable = true;
     netdevs."10-br-lan".netdevConfig = {
       Kind = "bridge";
       Name = "br-lan";
@@ -34,7 +58,13 @@
       addresses = [ { Address = "192.168.77.1/24"; } ];
       networkConfig = {
         ConfigureWithoutCarrier = true;
-        IPv6SendRA = true;
+        # No IPv6 upstream: sipa_eth0 only ever has a link-local address (the
+        # card's APN hands out IPv4). Advertising RAs gave clients global IPv6
+        # addresses that had nowhere to go, and they then preferred AAAA
+        # answers (example.com timed out over this path while 1.1.1.1 answered
+        # 301). Without RAs clients stay on IPv4 and follow the working path.
+        IPv6SendRA = false;
+        IPv6AcceptRA = false;
       };
       linkConfig.RequiredForOnline = "no";
     };
@@ -56,10 +86,24 @@
       interface = "br-lan";
       bind-dynamic = true;
       dhcp-range = "192.168.77.2,192.168.77.200,255.255.255.0,12h";
-      # the uplink's resolver is written by the project's mobile-data script
-      resolv-file = "/run/mu300/resolv.conf";
+      # mobile-data configures systemd-resolved via resolvectl.
+      resolv-file = "/run/systemd/resolve/resolv.conf";
       no-resolv = false;
     };
+  };
+
+  # The web panel (Cockpit) authenticates against PAM, so it needs a real
+  # account; root's password is locked and stays that way. The default
+  # password is the one the user asked for and is in the store: change it with
+  # `passwd admin` once the device is yours alone. wheel is what lets Cockpit's
+  # "become administrator" run mu300-api as root.
+  users.users.admin = {
+    isNormalUser = true;
+    description = "MU300 administrator";
+    # a default password, applied only while the account has none
+    initialPassword = "admin";
+    extraGroups = [ "wheel" ];
+    openssh.authorizedKeys.keys = config.lantian.mu300.authorizedKeys;
   };
 
   # SSH is the only way in: the USB gadget carries it, and later the mesh.
