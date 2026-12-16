@@ -10,5 +10,5 @@ them to `/lib/firmware`. `SHA256SUMS` is verified by `mu300-invariants.sh` and
 | `gnssmodem.bin` | GNSS modem firmware from the stock image |
 | `regulatory.db`, `regulatory.db.p7s` | wireless-regdb regulatory database |
 
-The vendor blobs are proprietary Unisoc/board blobs: keep them in this private
-repository only, do not redistribute.
+The vendor blobs are proprietary Unisoc/board blobs dumped from this device;
+no license is granted for redistribution.
