@@ -56,11 +56,10 @@
       addresses = [ { Address = "192.168.77.1/24"; } ];
       networkConfig = {
         ConfigureWithoutCarrier = true;
-        # No IPv6 upstream: sipa_eth0 only ever has a link-local address (the
-        # card's APN hands out IPv4). Advertising RAs gave clients global IPv6
-        # addresses that had nowhere to go, and they then preferred AAAA
-        # answers (example.com timed out over this path while 1.1.1.1 answered
-        # 301). Without RAs clients stay on IPv4 and follow the working path.
+        # mobile-data moves the carrier's /64 onto br-lan; dnsmasq advertises
+        # it (enable-ra below). Keep networkd from also sending RAs or taking
+        # addresses from them: its own RAs would fight dnsmasq's, and RAs heard
+        # on br-lan must not give the router client addresses.
         IPv6SendRA = false;
         IPv6AcceptRA = false;
       };
@@ -83,7 +82,14 @@
     settings = {
       interface = "br-lan";
       bind-dynamic = true;
-      dhcp-range = "192.168.77.2,192.168.77.200,255.255.255.0,12h";
+      # The 5G bearer delegates a /64, which mobile-data puts on br-lan. Advertise
+      # it with SLAAC and answer stateless DHCPv6 for DNS; the prefix is taken
+      # from br-lan's current global address (constructor:) and changes on redial.
+      enable-ra = true;
+      dhcp-range = [
+        "192.168.77.2,192.168.77.200,255.255.255.0,12h"
+        "::,constructor:br-lan,ra-stateless"
+      ];
       # mobile-data configures systemd-resolved via resolvectl.
       resolv-file = "/run/systemd/resolve/resolv.conf";
       no-resolv = false;

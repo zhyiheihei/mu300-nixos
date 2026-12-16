@@ -38,6 +38,7 @@
 - `tmpfsRoot` 为 true 时 activation 脚本把 `/opt/mu300`、`/lib/modules`、`/lib/firmware` 布置到 tmpfs/persistent；`/opt/mu300/android` 链到 `/nix/persistent/opt/mu300/android`。
 - 选项：`lantian.mu300.{lanInterface,lanAddress,sshPort}` 决定 reachability 判定；`defaultAdmin` 默认 true 仅独立镜像建 `admin`，fleet 适配层设为 false；`rearmSlot` 与 `lockSlot` 互斥；`containers` 仅原生 aarch64（assertion）。
 - 热点必须**先开 AP** 再落 regdomain（芯片睡着时 `iw reg set` 被丢弃；OpenWrt 实现同样）。Wi-Fi 只有 802.11ac（5 GHz ch36/80 MHz），无 HE/Wi-Fi 6。
+- 移动数据 IPv6：`mobile-data` 从 `sipa_eth0` 的 RA 学运营商下发的 `/64` 并移到 `br-lan`（重拨会换前缀）；`dnsmasq` 用 `enable-ra` + `dhcp-range=::,constructor:br-lan,ra-stateless` 给客户端发 RA/RDNSS 与无状态 DHCPv6，networkd 对 `br-lan` 的 `IPv6SendRA`/`IPv6AcceptRA` 保持关闭（避免双 RA、路由器被自己的 RA 配地址）；fleet 的 `MU300_LAN` 需允许 UDP 547（port-audit 白名单同步）。
 - 已知加固欠账：`mu300-vendor`/`mu300-cp_diskserver`/`mu300-refnotify` 因 vendor 脚本需要 bind mount 与 chroot，fleet 适配层暂将 `enableConfinement = false` 并放宽 capability；目标是恢复预设并用 confinement BindPaths 白名单。独立镜像这些单元无沙箱。
 - 不要用本机无线验证热点；用户用客户端确认。热点 `moli-pocket-wifi`，监管域 CN，密码按用户要求明文在仓库里，不得复用到别处。
 

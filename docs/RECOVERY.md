@@ -27,6 +27,7 @@ BROM 测试点照片：`docs/zte_f50_1v8_testpoint.png`。BROM 会话工具：`~
 - Cockpit：`https://192.168.77.1:9090`，页面为 `mu300`插件；fleet 不创建 `admin` 默认账号。
 - USB 网段：主机 `usb0` = `192.168.77.4/24`，设备 `br-lan` = `192.168.77.1/24`（`usb0`、`wlan0` 同桥）。
 - 上行：5G `sipa_eth0`；ZeroTier `198.18.0.133/24`（node `fa8ab3fb51`，需要 `sipa_eth` 在接口白名单里）；wg-mesh 11 条隧道。
+- IPv6：`mobile-data` 把运营商 RA 下发的公网 `/64` 移到 `br-lan`（当前 `2408:8940:10:2d75::/64`，重拨会变）；`dnsmasq` 通过 RA/RDNSS 和无状态 DHCPv6 把该前缀下发给 USB/Wi-Fi 客户端，UDP 547 在 `MU300_LAN` 放行。
 - 热点：`moli-pocket-wifi`，5 GHz ch36 / 80 MHz，`country CN: DFS-FCC`；同一时刻只能一个 AP。供电不足时 `sipa_eth0` 上电会把整机拉掉电，需要 5 V/2 A 以上供电。
 
 ## 关键规则与坑

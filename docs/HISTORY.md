@@ -142,6 +142,13 @@
 - flake：`nixosModules.fleet` 自包含（带 `_module.args` 与 `modules/mu300.nix`）；`checks.x86_64-linux` 用 x86_64 原生 pkgs 跑 4 项检查，`formatter.x86_64-linux` 存在。
 - fleet host：`hosts/f50/host.nix` 加 `low-ram` tag（coredns/powerdns/knot/exporter 由它跳过），去掉 `firewalled`；`configuration.nix` 开 `lantian.enablePodman`、关 `lantian.backup`、防火墙端口改用 `LT.portStr.DNS/mDNS`；`Makefile` 里 tag 目标（如 `make servers`）不再包含 `manualDeploy` 主机。
 
+## 2026-12-16 晚：5G IPv6 下发给 USB/Wi-Fi 客户端
+
+- 现状：`mobile-data` 从 `sipa_eth0` 的 RA 学运营商下发的 `/64`（当时 `2408:8940:10:2d75::/64`），把它挂到 `br-lan`（`::1/64`）并让 IPv6 默认路由走 `sipa_eth0`；设备自身经 IPv6 访问 `[2400:3200::1]` 得到 HTTP 404。
+- 此前 `br-lan` 的 networkd 关了 `IPv6SendRA`/`IPv6AcceptRA`，`dnsmasq` 也只有 IPv4 的 `dhcp-range`，所以客户端只有 IPv4。现在 `services.dnsmasq.settings` 增加 `enable-ra = true` 和 `dhcp-range = "::,constructor:br-lan,ra-stateless"`：dnsmasq 按 `br-lan` 当前全局前缀发 RA（RDNSS）并回无状态 DHCPv6，前缀随 `mobile-data` 重拨更新。
+- fleet 的 `MU300_LAN` 防火墙 zone 增加 UDP 547（`port-audit` 白名单同步），networkd 的 br-lan RA 保持关闭以免与 dnsmasq 双 RA。
+- 2026-12-16 通过 colmena 部署到设备（系统 `r020xgq3…`）：`dnsmasq` 日志显示 `DHCPv6 stateless on br-lan`、`router advertisement on br-lan`，`systemctl --failed` 为空、`port-audit` 0 violations；USB 客户端 `usb0` 拿到 SLAAC 地址 `2408:8940:10:2d75:e749:4f0e:cede:d9c9/64` 与前缀路由，手机发来 DHCPv6 information-request。客户端临时加 `2400:3200::1/128 via <br-lan 网关> dev usb0` 后 `curl -6` 经设备转发返回 HTTP 404，测试路由已删除。
+
 ## 资料位置
 
 - 设备配置与构建入口：`flake.nix`、`hosts/f50/`、`modules/`、`pkgs/`。F50 独立配置在 `hosts/f50/configuration.nix` 声明 CN 国家码和热点；热点服务仅在 `/etc/mu300/hotspot.conf` 存在时启动。该密码按用户要求明文保存在 Nix 配置及可读取的 store 中。
