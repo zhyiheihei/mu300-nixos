@@ -20,7 +20,11 @@ done
 # The previous system's directory is removable (reclaiming space on the disk is
 # a normal thing to do): reverting to a name that is no longer there would leave
 # the board with nothing to boot, and no backstop below this one.
-[ -d "$D/$prev" ] || { echo "mu300-boot-watchdog: $prev is gone, leaving boot-os alone" >&2; exit 0; }
+[ -d "$D/$prev" ] || {
+    echo "mu300-boot-watchdog: $prev is gone, clearing try-boot and leaving boot-os alone" >&2
+    rm -f "$D/.mu300/try-tries" "$D/.mu300/try-boot"
+    exit 0
+}
 echo "mu300-boot-watchdog: $WAIT s without boot-ok, going back to $prev" >&2
 printf '%s\n' "$prev" > "$D/.mu300/boot-os.new"
 mv "$D/.mu300/boot-os.new" "$D/.mu300/boot-os"

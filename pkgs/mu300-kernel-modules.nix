@@ -8,6 +8,8 @@ let
 in
 pkgs.runCommand "mu300-kernel-modules-${kernelRelease}" {
   passthru = { inherit kernelRelease; };
+  meta.platforms = pkgs.lib.platforms.linux;
+  meta.description = "MU300 kernel module tree with modules.dep (release ${kernelRelease})";
 } ''
   mkdir -p $out/lib/modules/${kernelRelease}
   cp -a ${mu300-kernel}/modules/. $out/lib/modules/${kernelRelease}/

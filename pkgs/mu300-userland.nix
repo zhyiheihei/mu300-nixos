@@ -8,6 +8,8 @@ pkgs.runCommand "mu300-userland" {
     coreutils
     findutils
   ];
+  meta.platforms = pkgs.lib.platforms.linux;
+  meta.description = "MU300 project userland (/opt/mu300, /usr/libexec/unisoc-modem)";
 } ''
   mkdir -p $out
   cp -a ${mu300-linux}/rootfs/overlay/opt $out/opt

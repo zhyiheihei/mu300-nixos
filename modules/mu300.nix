@@ -77,6 +77,15 @@ in
       '';
     };
 
+    sshPort = lib.mkOption {
+      type = lib.types.port;
+      default = 2222;
+      description = ''
+        TCP port sshd listens on; the init script polls this port in /proc/net/tcp
+        to decide whether the boot came up with a way in.
+      '';
+    };
+
     defaultAdmin = lib.mkOption {
       type = lib.types.bool;
       default = true;
@@ -165,7 +174,7 @@ in
         mu300-kernel
         ;
       inherit (config.system.build) toplevel;
-      systemName = cfg.systemName;
+      inherit (cfg) systemName lanAddress sshPort;
     };
 
     boot.initrd.enable = false;

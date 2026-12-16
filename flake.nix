@@ -102,7 +102,7 @@
         import ./pkgs/mu300-rootfs.nix {
           inherit lib mu300-linux mu300-kernel;
           inherit (cfg.config.system.build) toplevel;
-          inherit (cfg.config.lantian.mu300) systemName;
+          inherit (cfg.config.lantian.mu300) systemName lanAddress sshPort;
           # the builder's own package set: the rootfs is assembled by the
           # build platform, the store paths it copies are the target's
           pkgs = cfg.pkgs;

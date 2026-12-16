@@ -24,7 +24,7 @@ say() {
 # the closure's applet set and printed nothing, which made every boot look
 # like a boot without sshd.
 sshd_listening() {
-    "$BB" grep -qE ":08AE [0-9A-F]{8}:0000 0A" /proc/net/tcp /proc/net/tcp6 2>/dev/null
+    "$BB" grep -qE ":@sshport@ [0-9A-F]{8}:0000 0A" /proc/net/tcp /proc/net/tcp6 2>/dev/null
 }
 
 # The initramfs moves /proc, /dev, /sys and /run into the new root; mount only
@@ -40,8 +40,8 @@ sshd_listening() {
 rescue() {
     say "rescue: $1"
     "$BB" ip link set usb0 up 2>/dev/null
-    "$BB" ip addr replace 192.168.77.1/24 dev usb0 2>/dev/null
-    "$BB" telnetd -b 192.168.77.1 -p 23 -l "@bash@" 2>/dev/null
+    "$BB" ip addr replace @lanAddress@/24 dev usb0 2>/dev/null
+    "$BB" telnetd -b @lanAddress@ -p 23 -l "@bash@" 2>/dev/null
     while :; do "$BB" sleep 3600; done
 }
 
@@ -66,8 +66,8 @@ if [ -f /etc/mu300/rescue ]; then
         else
             say "no sshd after 180 s"
             "$BB" ip link set usb0 up 2>/dev/null
-            "$BB" ip addr replace 192.168.77.1/24 dev usb0 2>/dev/null
-            "$BB" telnetd -b 192.168.77.1 -p 23 -l "@bash@" 2>/dev/null
+            "$BB" ip addr replace @lanAddress@/24 dev usb0 2>/dev/null
+            "$BB" telnetd -b @lanAddress@ -p 23 -l "@bash@" 2>/dev/null
         fi
     ) &
 else

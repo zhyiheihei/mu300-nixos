@@ -16,6 +16,8 @@
   mu300-kernel,
   toplevel,
   systemName,
+  lanAddress,
+  sshPort,
 }:
 
 let
@@ -140,7 +142,9 @@ pkgs.runCommand "mu300-rootfs-${systemName}"
     substitute ${./mu300-init.sh} "$root/sbin/init" \
       --subst-var-by bash "${pkgs.bash}/bin/bash" \
       --subst-var-by toplevel "${toplevel}" \
-      --subst-var-by busybox "${pkgs.busybox}/bin/busybox"
+      --subst-var-by busybox "${pkgs.busybox}/bin/busybox" \
+    --subst-var-by lanAddress "${lanAddress}" \
+    --subst-var-by sshport "${lib.toUpper (lib.fixedWidthString 4 "0" (lib.toHexString sshPort))}"
     chmod 0755 "$root/sbin/init"
 
     # Read by the initramfs before switch_root: "linux" keeps it from restoring
