@@ -23,8 +23,10 @@
 
   networking.hostName = "f50";
   time.timeZone = "Asia/Shanghai";
-  # the fleet forces its own; standalone this one applies
-  system.stateVersion = lib.mkDefault "25.11";
+  # Same stateVersion as the rest of the fleet (nixos-config's
+  # LT.constants.stateVersion); the fleet itself forces its value, this default
+  # applies to the standalone image.
+  system.stateVersion = lib.mkDefault "26.05";
 
   # The gadget functions the initramfs binds: ECM (Linux/macOS) and RNDIS
   # (Windows), plus a second RNDIS function in "multi" mode. One bridge, one
