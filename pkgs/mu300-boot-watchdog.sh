@@ -4,7 +4,7 @@
 # <disk>/.mu300/try-boot; mu300-boot-ok removes it once the box is reachable
 # (sshd running and the LAN addressed). A device like this has no keyboard and
 # no console, so a bad image otherwise means opening the case.
-set -eu
+set -euo pipefail
 D=${MU300_DISK:-/mnt/mu300-disk}
 WAIT=${MU300_WATCHDOG_SECONDS:-600}
 [ -f "$D/.mu300/try-boot" ] || exit 0

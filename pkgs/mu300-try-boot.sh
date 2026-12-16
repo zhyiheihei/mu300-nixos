@@ -20,7 +20,7 @@
 #   MU300_TRY_ATTEMPTS      boots a new system gets before it is reverted
 # Arguments, when the system is reverted: the reboot command to run (the unit
 # passes "systemctl reboot"). Without arguments nothing is rebooted.
-set -eu
+set -euo pipefail
 D=${MU300_DISK:-/mnt/mu300-disk}
 T=$D/.mu300
 [ -f "$T/try-boot" ] || exit 0
@@ -40,9 +40,9 @@ fi
 # The system this one replaced has to still be there: reverting to a directory
 # that does not exist would leave the board with nothing to boot at all.
 if [ ! -d "$D/$prev" ]; then
-    echo "mu300-try-boot: $prev is gone, leaving boot-os alone" >&2
-    rm -f "$T/try-tries"
-    exit 1
+    echo "mu300-try-boot: $prev is gone, clearing try-boot and leaving boot-os alone" >&2
+    rm -f "$T/try-tries" "$T/try-boot"
+    exit 0
 fi
 echo "mu300-try-boot: $n boots and this system never came up, going back to $prev" >&2
 printf '%s\n' "$prev" > "$T/boot-os.new"

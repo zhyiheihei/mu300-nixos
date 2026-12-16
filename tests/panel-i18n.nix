@@ -12,9 +12,7 @@ let
   page = import ../pkgs/mu300-panel { inherit pkgs mu300-linux; };
   # the catalog as the source of truth: mk-po.py drops the entries whose
   # translation is the string itself (APN, CPU, SIM …), and those are translated
-  catalog = pkgs.writeText "zh_CN.json" (
-    builtins.readFile ../pkgs/mu300-panel/i18n/zh_CN.json
-  );
+  catalog = pkgs.writeText "zh_CN.json" (builtins.readFile ../pkgs/mu300-panel/i18n/zh_CN.json);
   # every string the page passes to _() has to be in the catalog, or a Chinese
   # browser reads a half-English page
   coverage = pkgs.writeText "panel-coverage.py" ''
@@ -72,17 +70,21 @@ let
     process.exit(failed ? 1 : 0);
   '';
 in
-pkgs.runCommand "mu300-panel-i18n-test" {
-  nativeBuildInputs = [
-    pkgs.nodejs
-    pkgs.python3
-  ];
-} ''
-  ${pkgs.nodejs}/bin/node ${picker} ${page}/share/cockpit/mu300
-  ${pkgs.python3}/bin/python3 ${coverage} ${page}/share/cockpit/mu300 ${catalog}
-  grep -q 'i18n-boot.js' ${page}/share/cockpit/mu300/index.html || {
-    echo "i18n-boot.js is not loaded by index.html" >&2; exit 1; }
-  grep -q 'window.cockpit_po' ${page}/share/cockpit/mu300/po.zh_CN.js || {
-    echo "po.zh_CN.js does not set window.cockpit_po" >&2; exit 1; }
-  touch $out
-''
+pkgs.runCommand "mu300-panel-i18n-test"
+  {
+    nativeBuildInputs = [
+      pkgs.nodejs
+      pkgs.python3
+      pkgs.gnugrep
+      pkgs.coreutils
+    ];
+  }
+  ''
+    ${pkgs.nodejs}/bin/node ${picker} ${page}/share/cockpit/mu300
+    ${pkgs.python3}/bin/python3 ${coverage} ${page}/share/cockpit/mu300 ${catalog}
+    grep -q 'i18n-boot.js' ${page}/share/cockpit/mu300/index.html || {
+      echo "i18n-boot.js is not loaded by index.html" >&2; exit 1; }
+    grep -q 'window.cockpit_po' ${page}/share/cockpit/mu300/po.zh_CN.js || {
+      echo "po.zh_CN.js does not set window.cockpit_po" >&2; exit 1; }
+    touch $out
+  ''

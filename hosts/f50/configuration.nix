@@ -97,7 +97,7 @@
   # password is the one the user asked for and is in the store: change it with
   # `passwd admin` once the device is yours alone. wheel is what lets Cockpit's
   # "become administrator" run mu300-api as root.
-  users.users.admin = {
+  users.users.admin = lib.mkIf config.lantian.mu300.defaultAdmin {
     isNormalUser = true;
     description = "MU300 administrator";
     # a default password, applied only while the account has none
@@ -110,8 +110,12 @@
   services.openssh.ports = [ 2222 ];
 
   # A server in this fleet is deployed to over SSH; colmena needs the key to
-  # land in /root.
-  services.openssh.settings.PasswordAuthentication = false;
+  # land in /root. Keyboard-interactive goes through PAM, which would still
+  # accept the admin password.
+  services.openssh.settings = {
+    PasswordAuthentication = false;
+    KbdInteractiveAuthentication = false;
+  };
 
   nix.settings = {
     experimental-features = [

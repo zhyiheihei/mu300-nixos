@@ -34,27 +34,9 @@ let
   utilLinuxMount =
     if builtins.elem "mount" pkgs.util-linux.outputs then pkgs.util-linux.mount else pkgs.util-linux;
 
-  userland = pkgs.runCommand "mu300-userland" { nativeBuildInputs = [ pkgs.bash ]; } ''
-    mkdir -p $out
-    cp -a ${mu300-linux}/rootfs/overlay/opt $out/opt
-    cp -a ${mu300-linux}/rootfs/overlay/usr $out/usr
-    patchShebangs $out
-  '';
-
-  kernelRelease = lib.removeSuffix "\n" (builtins.readFile "${mu300-kernel}/kernel.release");
-
-  # The project's module tree with its modules.dep, the same the rootfs builder installs to /lib/modules (the
-  # bundle ships the .ko files but not the index, and modprobe is useless without it).
-  kernelModules = pkgs.runCommand "mu300-kernel-modules-${kernelRelease}" { } ''
-    mkdir -p $out/lib/modules/${kernelRelease}
-    cp -a ${mu300-kernel}/modules/. $out/lib/modules/${kernelRelease}/
-    chmod -R u+w $out
-    for f in modules.builtin modules.builtin.modinfo modules.order modules.list devices features kernel.config; do
-      [ -e "${mu300-kernel}/$f" ] && cp -a "${mu300-kernel}/$f" "$out/lib/modules/${kernelRelease}/"
-    done
-    # depmod -b expects <basedir>/lib/modules/<release>; its output is what modprobe reads
-    ${pkgs.kmod}/bin/depmod -b $out ${kernelRelease}
-  '';
+  userland = import ../pkgs/mu300-userland.nix { inherit pkgs mu300-linux; };
+  kernelModules = import ../pkgs/mu300-kernel-modules.nix { inherit lib pkgs mu300-kernel; };
+  inherit (kernelModules.passthru) kernelRelease;
 in
 {
   imports = [
@@ -68,9 +50,51 @@ in
     authorizedKeys = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [ ];
+      example = [ "ssh-ed25519 AAAA..." ];
       description = ''
         Public keys allowed to log in as root over SSH. There is no console on
         the board, so without one the installed system is unreachable.
+      '';
+    };
+
+    lanInterface = lib.mkOption {
+      type = lib.types.str;
+      default = "br-lan";
+      example = "br0";
+      description = ''
+        The LAN bridge the board's network scripts build. Both the reachability
+        check and the watchdog look for the LAN address on this interface.
+      '';
+    };
+
+    lanAddress = lib.mkOption {
+      type = lib.types.str;
+      default = "192.168.77.1";
+      example = "192.168.1.1";
+      description = ''
+        The IPv4 address of the LAN interface. Together with lanInterface it is
+        the reachability predicate that clears the boot fallback counters.
+      '';
+    };
+
+    defaultAdmin = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = ''
+        Create the `admin` account the standalone image's Cockpit panel logins
+        use (with a known default password). Fleet hosts have their own user
+        management and turn this off.
+      '';
+    };
+
+    tmpfsRoot = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = ''
+        Whether this system boots with a tmpfs root and a persistent /nix (the
+        fleet layout, set by the fleet adapter) instead of a rootfs image. The
+        userland, module tree and firmware are then copied into place by an
+        activation script rather than shipped in the image.
       '';
     };
 
@@ -85,16 +109,12 @@ in
       '';
     };
 
-    panel = lib.mkOption {
-      type = lib.types.bool;
-      default = false;
-      description = ''
-        Install the project's Cockpit page (rootfs/panel/cockpit/mu300) and
-        Cockpit itself, so the same MU300 page the Ubuntu image serves is
-        reachable on the LAN. The page drives mu300-api with cockpit.spawn; it
-        is the upstream panel, not a reimplementation.
-      '';
-    };
+    panel = lib.mkEnableOption ''
+      the project's Cockpit page (rootfs/panel/cockpit/mu300) and Cockpit
+      itself, so the same MU300 page the Ubuntu image serves is reachable on the
+      LAN. The page drives mu300-api with cockpit.spawn; it is the upstream
+      panel, not a reimplementation
+    '';
 
     lockSlot = lib.mkOption {
       type = lib.types.bool;
@@ -105,7 +125,7 @@ in
         bootloader stops counting tries down and never falls back to Android on
         its own; without it every boot rewrites misc and a few failed boots end
         up in Android. Off by default: it is a write to the device's boot
-        control.
+        control. Mutually exclusive with rearmSlot.
       '';
     };
 
@@ -116,6 +136,8 @@ in
         Install podman, so containers can be run the way the project's own
         images do it. Off by default: the board has 2 GiB and a store on an
         eMMC, and a router does not need a container runtime until it does.
+        Only supported for native aarch64 builds (crun links criu, which does
+        not cross-build).
       '';
     };
 
@@ -136,7 +158,12 @@ in
     # system.build.toplevel/init is the stage-2 script (see top-level.nix),
     # which is what sbin/init points at.
     system.build.mu300Rootfs = import ../pkgs/mu300-rootfs.nix {
-      inherit lib pkgs mu300-linux mu300-kernel;
+      inherit
+        lib
+        pkgs
+        mu300-linux
+        mu300-kernel
+        ;
       inherit (config.system.build) toplevel;
       systemName = cfg.systemName;
     };
@@ -154,35 +181,20 @@ in
     # share/cockpit in the system profile.
     services.cockpit = lib.mkIf cfg.panel {
       enable = true;
-      # The page has to live in cockpit's own datadir: cockpit-ws only serves
-      # /cockpit/<name>/ from $datadir/cockpit, and /etc/cockpit/share (what
-      # `plugins` links to) is not on that path here - every external page,
-      # networkmanager and systemd included, answered 404.
-      package = pkgs.symlinkJoin {
-        name = "cockpit-with-mu300";
-        paths = [
-          pkgs.cockpit
-          (import ../pkgs/mu300-panel { inherit pkgs mu300-linux; })
-        ];
-      } // {
-        # the cockpit module reads package.version
-        version = pkgs.cockpit.version;
-      };
-      settings = {
-        WebService.Origins = lib.mkForce "https://192.168.77.1:9090 https://localhost:9090";
-      };
+      # The page ships as a cockpit plugin: the module links every plugin's
+      # /share/cockpit into /etc/cockpit/share, which cockpit-ws reads through
+      # XDG_DATA_DIRS below (the stock datadir has no /cockpit/<page>/).
+      plugins = [ (import ../pkgs/mu300-panel { inherit pkgs mu300-linux; }) ];
+      allowed-origins = [
+        "https://${cfg.lanAddress}:9090"
+        "https://localhost:9090"
+      ];
     };
 
-    # The page is served from cockpit's datadir only when cockpit-ws is told
-    # where that datadir is: its compiled one holds cockpit's own pages, and
-    # the module's plugin join lands in /etc/cockpit/share. Without this the
-    # standalone image worked only because the page was merged into the
-    # package; in the fleet image (plugins in /etc, package stock) every
-    # /cockpit/<page>/ answered 404.
-    systemd.services."cockpit-wsinstance-https@".environment.XDG_DATA_DIRS =
-      lib.mkIf cfg.panel "/etc/cockpit/share";
-    systemd.services."cockpit-wsinstance-http".environment.XDG_DATA_DIRS =
-      lib.mkIf cfg.panel "/etc/cockpit/share";
+    # cockpit-ws only serves /cockpit/<name>/ from $datadir/cockpit; point it at
+    # the plugin directory. Defined in mu300-units.nix where systemd.services
+    # already exists as one attrset; leaving settings on a non-existent unit
+    # would create an empty one, so it is guarded there.
 
     # The project's host firewall: nothing on the cellular side may open a
     # connection to the device or the LAN; br-lan and loopback stay open. It is
@@ -222,7 +234,8 @@ in
     # (21 boots in 15 minutes, wtmp marks it a crash). PID1 pings it from early
     # boot, which is systemd's own watchdog support and stops the loop without
     # touching the vendor stack.
-    systemd.settings.Manager.RuntimeWatchdogSec = "45s";
+    # The PMIC watchdog has a 60 s timeout; 45 s leaves room for one missed ping.
+    systemd.settings.Manager.RuntimeWatchdogSec = lib.mkForce "45s";
 
     # A deploy can leave the box unbootable and it has no keyboard or console:
     # the watchdog puts the previous system back when the new one does not come
@@ -254,12 +267,15 @@ in
       wantedBy = [ "multi-user.target" ];
       serviceConfig = {
         Type = "oneshot";
+        # 540 s, inside mu300-boot-watchdog's 600 s so a system that comes up
+        # late still marks itself reachable before the watchdog reverts it.
         ExecStart = pkgs.writeShellScript "mu300-boot-ok" ''
           set -eu
           i=0
-          while [ "$i" -lt 300 ]; do
+          while [ "$i" -lt 540 ]; do
               if ${pkgs.systemd}/bin/systemctl is-active --quiet sshd.service &&
-                 ${pkgs.iproute2}/bin/ip -4 -o addr show br-lan 2>/dev/null | ${pkgs.gnugrep}/bin/grep -q "inet 192.168.77.1/"; then
+                 ${pkgs.iproute2}/bin/ip -4 -o addr show ${cfg.lanInterface} 2>/dev/null |
+                   ${pkgs.gnugrep}/bin/grep -q "inet ${cfg.lanAddress}/"; then
                   ${pkgs.coreutils}/bin/touch /run/mu300-boot-ok
                   # a system that is reachable is this board's system: the
                   # revert in mu300-try-boot no longer applies, and neither
@@ -420,11 +436,13 @@ in
       enable = true;
       dockerCompat = true;
     };
-    boot.kernelModules = lib.mkIf cfg.containers [
-      "overlay"
-      "loop"
-      "br_netfilter"
-    ];
+    boot.kernelModules =
+      lib.optionals cfg.containers [
+        "overlay"
+        "loop"
+        "br_netfilter"
+      ]
+      ++ lib.optional config.zramSwap.enable "zram";
 
     # No screen, no console, no keyboard: SSH over the USB gadget interface or
     # nothing at all.
@@ -461,74 +479,90 @@ in
       "d /var/log/journal 0755 root systemd-journal - -"
     ];
 
-    environment.systemPackages = with pkgs; [
-      bash
-      busybox
-      coreutils
-      curl
-      dnsmasq
-      e2fsprogs
-      iproute2
-      iptables
-      kmod
-      nftables
-      procps
-      usbutils
-      util-linux
-      # util-linux splits mount/umount/mkswap into their own outputs; unit and
-      # nixpkgs-generated paths name them, so they have to be in the closure
-    ]
-    ++ lib.optional (builtins.elem "mount" pkgs.util-linux.outputs) pkgs.util-linux.mount
-    ++ lib.optional (builtins.elem "swap" pkgs.util-linux.outputs) pkgs.util-linux.swap
-    ++ [
-      wireguard-tools
-      zerotierone
-      (import ../pkgs/mu300-deploy.nix { inherit pkgs; })
-    ];
+    environment.systemPackages =
+      with pkgs;
+      [
+        bash
+        busybox
+        coreutils
+        curl
+        dnsmasq
+        e2fsprogs
+        iproute2
+        iptables
+        kmod
+        nftables
+        procps
+        usbutils
+        util-linux
+        # util-linux splits mount/umount/mkswap into their own outputs; unit and
+        # nixpkgs-generated paths name them, so they have to be in the closure
+      ]
+      ++ lib.optional (builtins.elem "mount" pkgs.util-linux.outputs) pkgs.util-linux.mount
+      ++ lib.optional (builtins.elem "swap" pkgs.util-linux.outputs) pkgs.util-linux.swap
+      ++ [
+        wireguard-tools
+        zerotierone
+        (import ../pkgs/mu300-deploy.nix { inherit pkgs; })
+      ];
 
     # /opt/mu300 is where every project script looks; the rootfs builder puts
-    # the tree there (it is part of the image, not of /etc).
-    environment.variables.MU300_USERLAND = "${userland}";
+    # the tree in the image. On the fleet's tmpfs root there is no image to carry
+    # it, so the activation script puts it in place: stage-2 runs it before the
+    # first unit and every board unit starts in sysinit. The Android vendor tree
+    # is not part of the store - the daemons write into it (the chroot's mount
+    # points) - so it lives on the persistent partition and is symlinked in.
+    system.activationScripts.mu300-userland = lib.mkIf cfg.tmpfsRoot {
+      text = ''
+        echo "MU300 userland into /opt/mu300" >&2
+        ${pkgs.coreutils}/bin/mkdir -p /opt /usr/libexec /nix/persistent/opt/mu300
+        ${pkgs.coreutils}/bin/rm -rf /opt/mu300 /usr/libexec/unisoc-modem
+        ${pkgs.coreutils}/bin/cp -a ${userland}/opt/mu300 /opt/mu300
+        ${pkgs.coreutils}/bin/cp -a ${userland}/usr/libexec/. /usr/libexec/
+        ${pkgs.coreutils}/bin/ln -sfn /nix/persistent/opt/mu300/android /opt/mu300/android
 
-    # On the fleet's tmpfs root there is no image to carry that tree, so the
-    # activation script puts it in place: stage-2 runs it before the first unit
-    # and every board unit starts in sysinit. The Android vendor tree is not
-    # part of the store - the daemons write into it (the chroot's mount points)
-    # - so it lives on the persistent partition and is symlinked in.
-    system.activationScripts.mu300-userland = lib.mkIf (config.fileSystems."/".fsType or "" == "tmpfs") ''
-      echo "MU300 userland into /opt/mu300" >&2
-      ${pkgs.coreutils}/bin/mkdir -p /opt /usr/libexec /nix/persistent/opt/mu300
-      ${pkgs.coreutils}/bin/rm -rf /opt/mu300 /usr/libexec/unisoc-modem
-      ${pkgs.coreutils}/bin/cp -a ${userland}/opt/mu300 /opt/mu300
-      ${pkgs.coreutils}/bin/cp -a ${userland}/usr/libexec/. /usr/libexec/
-      ${pkgs.coreutils}/bin/ln -sfn /nix/persistent/opt/mu300/android /opt/mu300/android
-
-      # The module tree and the firmware are in the rootfs image there. depmod (wifi-start, extra-modules) writes
-      # into the tree, so it is a copy on the persistent partition, refreshed when the bundle changes, and not a
-      # symlink into the store.
-      echo "MU300 kernel modules ${kernelRelease} into /lib/modules" >&2
-      ${pkgs.coreutils}/bin/mkdir -p /lib /nix/persistent/lib/modules
-      if [ "$(${pkgs.coreutils}/bin/cat /nix/persistent/lib/modules/.version 2>/dev/null)" != "${kernelModules}" ]; then
-        ${pkgs.coreutils}/bin/rm -rf "/nix/persistent/lib/modules/${kernelRelease}"
-        ${pkgs.coreutils}/bin/cp -a ${kernelModules}/lib/modules/${kernelRelease} /nix/persistent/lib/modules/
-        echo "${kernelModules}" > /nix/persistent/lib/modules/.version
-      fi
-      ${pkgs.coreutils}/bin/ln -sfn /nix/persistent/lib/modules /lib/modules
-      ${pkgs.coreutils}/bin/rm -rf /lib/firmware
-      ${pkgs.coreutils}/bin/cp -a ${../firmware} /lib/firmware
-    '';
+        # The module tree and the firmware are in the rootfs image there. depmod (wifi-start, extra-modules) writes
+        # into the tree, so it is a copy on the persistent partition, refreshed when the bundle changes, and not a
+        # symlink into the store.
+        echo "MU300 kernel modules ${kernelRelease} into /lib/modules" >&2
+        ${pkgs.coreutils}/bin/mkdir -p /lib /nix/persistent/lib/modules
+        if [ "$(${pkgs.coreutils}/bin/cat /nix/persistent/lib/modules/.version 2>/dev/null)" != "${kernelModules}" ]; then
+          ${pkgs.coreutils}/bin/rm -rf "/nix/persistent/lib/modules/${kernelRelease}"
+          ${pkgs.coreutils}/bin/cp -a ${kernelModules}/lib/modules/${kernelRelease} /nix/persistent/lib/modules/
+          echo "${kernelModules}" > /nix/persistent/lib/modules/.version
+        fi
+        ${pkgs.coreutils}/bin/ln -sfn /nix/persistent/lib/modules /lib/modules
+        ${pkgs.coreutils}/bin/rm -rf /lib/firmware
+        ${pkgs.coreutils}/bin/cp -a ${../firmware} /lib/firmware
+      '';
+      deps = [ ];
+      supportsDryActivation = false;
+    };
 
     # The running kernel is the project's, not NixOS's. NixOS derives
     # vm.mmap_rnd_bits from its own kernel config (33, for a 48-bit VA); this
     # SoC has a 39-bit VA, the write is rejected and systemd-sysctl fails,
-    # which leaves the system degraded. Leave the kernel's own value alone.
-    environment.etc."sysctl.d/55-nixos-aslr-entropy.conf" = lib.mkForce {
-      text = "";
-    };
+    # which leaves the system degraded. Disable the file rather than forcing an
+    # empty one, so other modules keep their etc entries.
+    environment.etc."sysctl.d/55-nixos-aslr-entropy.conf".enable = false;
+
+    assertions = [
+      {
+        assertion = !(cfg.rearmSlot && cfg.lockSlot);
+        message = "lantian.mu300.rearmSlot and lockSlot both write the misc slot block and cannot be enabled together";
+      }
+      {
+        assertion = !cfg.containers || pkgs.stdenv.hostPlatform.system == pkgs.stdenv.buildPlatform.system;
+        message = "lantian.mu300.containers requires a native aarch64 build: crun links criu, which does not cross-build";
+      }
+    ];
 
     systemd.services.mu300-boot-ok = lib.mkIf cfg.rearmSlot {
       description = "MU300 mark Linux boot successful (re-arm the Linux slot)";
-      after = [ "network.target" "sshd.service" ];
+      after = [
+        "network.target"
+        "sshd.service"
+      ];
       wantedBy = [ "multi-user.target" ];
       serviceConfig = {
         Type = "oneshot";
@@ -546,7 +580,10 @@ in
     # for byte: the 32 verified bytes with slot b marked successful.
     systemd.services.mu300-lock-slot = lib.mkIf cfg.lockSlot {
       description = "MU300 lock the Linux boot slot (no fallback to Android)";
-      after = [ "network.target" "sshd.service" ];
+      after = [
+        "network.target"
+        "sshd.service"
+      ];
       wantedBy = [ "multi-user.target" ];
       serviceConfig = {
         Type = "oneshot";
@@ -573,6 +610,14 @@ in
               echo "misc device unknown; left alone"
               exit 1
           fi
+          # The only block the bootloader control lives in is the misc partition:
+          # check the partition name before writing anything, so a stale or wrong
+          # /run/mu300/misc-dev cannot put 32 bytes at offset 2048 of another disk.
+          partname=$(${pkgs.coreutils}/bin/cat "/sys/class/block/$(${pkgs.coreutils}/bin/basename "$(${pkgs.coreutils}/bin/readlink -f "$misc")")/uevent" 2>/dev/null | ${pkgs.gnused}/bin/sed -n 's/^PARTNAME=//p')
+          if [ "$partname" != misc ]; then
+              echo "$misc is not the misc partition (PARTNAME=${"partname:-unknown"}); refusing to write"
+              exit 1
+          fi
           want=5f62000042434142010200009e00ff00000000000000000000000000e4dc2cc9
           read_block() { ${pkgs.coreutils}/bin/dd if=$misc bs=1 skip=2048 count=32 2>/dev/null | ${pkgs.coreutils}/bin/od -An -tx1 -v | ${pkgs.coreutils}/bin/tr -d ' \n'; }
           cur=$(read_block)
@@ -584,14 +629,23 @@ in
               echo "misc has no bootloader_control block; left alone"
               exit 1
           fi
-          printf "$(printf '%s' "$want" | ${pkgs.gnused}/bin/sed 's/../\\x&/g')" > /run/mu300-lock.block
+          printf '%s' "$want" | ${pkgs.gnused}/bin/sed 's/../\\x&/g' > /run/mu300-lock.block
+          printf '%s' "$cur" | ${pkgs.gnused}/bin/sed 's/../\\x&/g' > /run/mu300-lock.old
           ${pkgs.coreutils}/bin/dd if=/run/mu300-lock.block of=$misc bs=1 seek=2048 conv=notrunc 2>/dev/null
           sync
-          rm -f /run/mu300-lock.block
           if [ "$(read_block)" != "$want" ]; then
-              echo "the write did not verify; misc may be partly written"
+              # put the old block back and say whether that worked
+              ${pkgs.coreutils}/bin/dd if=/run/mu300-lock.old of=$misc bs=1 seek=2048 conv=notrunc 2>/dev/null
+              sync
+              if [ "$(read_block)" = "$cur" ]; then
+                  echo "the write did not verify; restored the original block"
+              else
+                  echo "the write did not verify and the restore did not either; misc needs attention"
+              fi
+              ${pkgs.coreutils}/bin/rm -f /run/mu300-lock.block /run/mu300-lock.old
               exit 1
           fi
+          ${pkgs.coreutils}/bin/rm -f /run/mu300-lock.block /run/mu300-lock.old
           echo "slot b marked successful: the bootloader no longer falls back to Android"
         '';
       };

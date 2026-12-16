@@ -88,7 +88,11 @@
         modules:
         lib.nixosSystem {
           inherit system;
-          modules = [ module cross ] ++ modules;
+          modules = [
+            module
+            cross
+          ]
+          ++ modules;
         };
 
       f50 = mkBoard [ ./hosts/f50/configuration.nix ];
@@ -103,11 +107,38 @@
           # build platform, the store paths it copies are the target's
           pkgs = cfg.pkgs;
         };
+
+      rootfs = mkRootfs f50;
+      # The checks run the python/shell scripts on the build host; the rootfs
+      # itself is already a build-platform (cross) derivation.
+      pkgsNative = nixpkgs.legacyPackages.x86_64-linux;
+      mkChecks = p: {
+        rootfs-invariants = import ./pkgs/mu300-check.nix {
+          pkgs = p;
+          inherit rootfs;
+        };
+        invariants-reject-broken = import ./tests/self-check.nix { pkgs = p; };
+        try-boot = import ./tests/try-boot.nix { pkgs = p; };
+        panel-i18n = import ./tests/panel-i18n.nix {
+          pkgs = p;
+          inherit mu300-linux;
+        };
+      };
     in
     {
       nixosModules.default = module;
       nixosModules.mu300 = module;
-      nixosModules.fleet = ./modules/mu300-fleet.nix;
+      # Self-contained: a caller importing only `fleet` still gets the board
+      # options and the input args.
+      nixosModules.fleet = {
+        _module.args = {
+          inherit mu300-linux mu300-kernel;
+        };
+        imports = [
+          ./modules/mu300.nix
+          ./modules/mu300-fleet.nix
+        ];
+      };
 
       nixosConfigurations.f50 = f50;
 
@@ -115,33 +146,18 @@
       # build platform's attribute; aarch64-linux is kept as an alias for
       # callers that think in target terms.
       packages.x86_64-linux = {
-        default = mkRootfs f50;
-        rootfs = mkRootfs f50;
+        default = rootfs;
+        inherit rootfs;
       };
       packages.${system} = {
-        default = mkRootfs f50;
-        rootfs = mkRootfs f50;
+        default = rootfs;
+        inherit rootfs;
       };
 
-      checks.x86_64-linux.rootfs-invariants = import ./pkgs/mu300-check.nix {
-        inherit pkgs;
-        rootfs = mkRootfs f50;
-      };
-      checks.x86_64-linux.try-boot = import ./tests/try-boot.nix { inherit pkgs; };
-      checks.${system} = {
-        rootfs-invariants = import ./pkgs/mu300-check.nix {
-          inherit pkgs;
-          rootfs = mkRootfs f50;
-        };
-        # the check has to fail on a broken image: a test of the test
-        invariants-reject-broken = import ./tests/self-check.nix { inherit pkgs; };
-        # the revert that puts the previous system back is a decision, not a
-        # deployment: counted, reverted, and never pointing boot-os at nothing
-        try-boot = import ./tests/try-boot.nix { inherit pkgs; };
-        # a Chinese browser has to get the Chinese page, whatever tag it sends
-        panel-i18n = import ./tests/panel-i18n.nix { inherit pkgs mu300-linux; };
-      };
+      checks.x86_64-linux = mkChecks pkgsNative;
+      checks.${system} = mkChecks pkgs;
 
+      formatter.x86_64-linux = pkgsNative.nixfmt;
       formatter.${system} = pkgs.nixfmt;
     };
 }

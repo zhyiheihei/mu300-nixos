@@ -1,12 +1,12 @@
-#!/bin/sh
+#!/usr/bin/env bash
 # mu300-invariants: the invariants of a built MU300 rootfs that a boot depends
 # on. Checked on the archive itself, so a change that breaks one fails here
 # instead of on the device.
 #   mu300-invariants ROOTFS   ROOTFS is a file (rootfs.tar.gz/.tar) or a
 #                             directory holding rootfs.tar.gz
-set -eu
+set -euo pipefail
 src=${1:?usage: mu300-invariants ROOTFS}
-[ -d "$src" ] && src=$src/rootfs.tar.gz
+if [ -d "$src" ]; then src=$src/rootfs.tar.gz; fi
 [ -f "$src" ] || { echo "no $src" >&2; exit 1; }
 work=$(mktemp -d)
 # the archive carries the store's read-only permissions: make the copy
@@ -33,11 +33,13 @@ cd "$work"
 # `test -x`, so a missing or non-executable copy is a boot that never starts)
 found=
 for i in nix/store/*-nixos-system-*/init; do
-    [ -x "$i" ] && found=$i
+    if [ -x "$i" ]; then found=$i; fi
 done
 [ -n "$found" ] || { echo "no executable nixos-system init in the archive" >&2; exit 1; }
-[ -f sbin/init ] && [ -x sbin/init ] && [ ! -L sbin/init ] ||
-    { echo "sbin/init is not an executable regular file" >&2; exit 1; }
+if [ ! -f sbin/init ] || [ ! -x sbin/init ] || [ -L sbin/init ]; then
+    echo "sbin/init is not an executable regular file" >&2
+    exit 1
+fi
 # extra-modules loads the board's module tree from here
 ls -d lib/modules/*/ >/dev/null 2>&1 || { echo "no lib/modules/<release> in the archive" >&2; exit 1; }
 
@@ -50,5 +52,5 @@ ls -d lib/modules/*/ >/dev/null 2>&1 || { echo "no lib/modules/<release> in the 
 # they live in the system closure's etc, which is what a boot reads.
 for f in nix/store/*-nixos-system-*/etc/udev/rules.d/*.rules; do
     [ -e "$f" ] || continue
-    grep -q 'mmcblk0' "$f" && { echo "$f names mmcblk0 (the internal disk)" >&2; exit 1; }
+    if grep -q 'mmcblk0' "$f"; then echo "$f names mmcblk0 (the internal disk)" >&2; exit 1; fi
 done

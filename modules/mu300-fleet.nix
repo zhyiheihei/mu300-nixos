@@ -5,23 +5,15 @@
 }:
 let
   cfg = config.lantian.mu300;
-  # The fleet policy checks that every long-running unit carries a harden
-  # preset; the presets themselves assume store-backed binaries. These daemons
-  # run the project's userland out of /opt and open the modem's character
-  # devices and fifos, so confinement is off and the presets are widened only
-  # where the scripts provably need it.
-  harden =
-    name: preset: extra:
-    lib.mkIf cfg.enable {
-      lantian.harden.${name} = {
-        enable = preset;
-        enableConfinement = false;
-      };
-      systemd.services.${name}.serviceConfig = extra;
-    };
 in
 {
   config = lib.mkIf cfg.enable {
+    # This module is the fleet layout: tmpfs root with persistent /nix.
+    lantian.mu300.tmpfsRoot = true;
+    # The fleet manages its own users; the standalone image's default-password
+    # admin account has no place here.
+    lantian.mu300.defaultAdmin = false;
+
     # Same root layout as the rest of the fleet (disk-plan.md §1): "/ is tmpfs,
     # the only persistent filesystem is /nix", btrfs, no subvolumes. The board
     # keeps Android on the eMMC, so /nix is its own GPT partition ("nix", btrfs
@@ -46,7 +38,12 @@ in
     # fleet's empty list left zramSwap without it; the container modules come
     # back with it (fleet's host configuration enables containers).
     boot.kernelModules = lib.mkForce (
-      [ "zram" ] ++ lib.optionals cfg.containers [ "overlay" "loop" "br_netfilter" ]
+      [ "zram" ]
+      ++ lib.optionals cfg.containers [
+        "overlay"
+        "loop"
+        "br_netfilter"
+      ]
     );
     boot.extraModulePackages = lib.mkForce [ ];
     # The boot partition carries the board's device tree; NixOS must not build
@@ -65,6 +62,9 @@ in
     # override only produced an ordering cycle systemd had to break
     # (local-fs-pre <- tmpfiles-setup-dev <- userborn <- identity <- try-boot <-
     # local-fs, "Job local-fs-pre.target/start deleted").
+
+    # sshd host keys come from the fleet's ssh-harden (paths under
+    # /nix/persistent/etc/ssh, the same files mu300-identity saves).
 
     # fleet's sshd PAM stack ends its session phase with
     # `pam_tty_audit.so enable=*`, which this kernel
@@ -115,17 +115,6 @@ in
     # The fleet keeps its state in /nix/persistent, which is a mount in its
     # tmpfs-root layout; on this host /nix is the btrfs partition, so the same
     # paths apply and mu300-identity's own /persistent copy stays unused.
-    services.openssh.hostKeys = lib.mkForce [
-      {
-        path = "/nix/persistent/etc/ssh/ssh_host_ed25519_key";
-        type = "ed25519";
-      }
-      {
-        path = "/nix/persistent/etc/ssh/ssh_host_rsa_key";
-        type = "rsa";
-        bits = 4096;
-      }
-    ];
 
     lantian.harden.mu300-vendor = {
       enable = true;
@@ -314,11 +303,11 @@ in
       ReadWritePaths = [ "/run" ];
     };
 
-    lantian.harden.mu300-mobile-data-watch = {
+    lantian.harden.mu300-mobile-data-watch = lib.mkIf config.lantian.mu300.modem.data {
       enable = "network";
       enableConfinement = false;
     };
-    systemd.services.mu300-mobile-data-watch.serviceConfig = {
+    systemd.services.mu300-mobile-data-watch.serviceConfig = lib.mkIf config.lantian.mu300.modem.data {
       PrivateDevices = false;
       ReadWritePaths = [
         "/run"
@@ -326,13 +315,19 @@ in
       ];
     };
 
-    lantian.harden.mu300-hotspot = {
+    lantian.harden.mu300-hotspot = lib.mkIf cfg.router.wifi {
       enable = "network";
       enableConfinement = false;
     };
-    systemd.services.mu300-hotspot.serviceConfig = {
+    systemd.services.mu300-hotspot.serviceConfig = lib.mkIf cfg.router.wifi {
       # hostapd opens AF_PACKET during nl80211 initialization.
-      RestrictAddressFamilies = lib.mkForce [ "AF_UNIX" "AF_INET" "AF_INET6" "AF_NETLINK" "AF_PACKET" ];
+      RestrictAddressFamilies = lib.mkForce [
+        "AF_UNIX"
+        "AF_INET"
+        "AF_INET6"
+        "AF_NETLINK"
+        "AF_PACKET"
+      ];
       # hostapd's nl80211 init failed with /sys read-only (the driver writes the
       # regdomain through it); the board image runs this without the sandbox
       ProtectSystem = lib.mkForce "no";
