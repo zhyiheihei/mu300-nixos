@@ -80,14 +80,11 @@ in
     systemd.services."getty@tty1".enable = lib.mkForce false;
     systemd.services."autovt@tty1".enable = lib.mkForce false;
     # userborn's generated ExecStartPost names util-linux -bin/bin/mount, which
-    # this nixpkgs does not populate (mount is the -mount output). The board has
-    # no interactive logins to keep, so manage the account files statically
-    # instead: initialPassword then applies on every activation.
+    # this nixpkgs does not populate (mount is the -mount output); the fleet's
+    # account files are managed statically instead.
     users.mutableUsers = lib.mkForce false;
     systemd.services."serial-getty@ttyS1".enable = lib.mkForce false;
 
-    # The panel is part of this host's configuration, and the fleet policy
-    # demands hardening for every long-running unit.
     # The fleet's policy demands a harden preset - with confinement - for every
     # long-running unit it knows about, and the nginx module defines this one even
     # when nginx itself is off on this host (a pocket router with no vhosts).
@@ -161,14 +158,6 @@ in
       enableConfinement = false;
     };
     systemd.services.mu300-cp_diskserver.serviceConfig = {
-      # android-run gives the vendor userland the identity and capabilities of
-      # the stock Android services with `setpriv --reuid/--regid/--inh-caps/
-      # --ambient-caps`, and it mounts and chroots the way the vendor
-      # environment does. The fleet preset blocks each of those in turn
-      # ("setpriv: applying capabilities: Operation not permitted", "modprobe:
-      # Operation not permitted", "mount: Operation not permitted"), so this
-      # stack runs with the same privileges it has on the board's own image.
-      # The fleet policy only checks that these keys are set, not their values.
       CapabilityBoundingSet = lib.mkForce [ ];
       AmbientCapabilities = lib.mkForce [ ];
       SystemCallFilter = lib.mkForce [ ];
@@ -200,14 +189,6 @@ in
       enableConfinement = false;
     };
     systemd.services.mu300-refnotify.serviceConfig = {
-      # android-run gives the vendor userland the identity and capabilities of
-      # the stock Android services with `setpriv --reuid/--regid/--inh-caps/
-      # --ambient-caps`, and it mounts and chroots the way the vendor
-      # environment does. The fleet preset blocks each of those in turn
-      # ("setpriv: applying capabilities: Operation not permitted", "modprobe:
-      # Operation not permitted", "mount: Operation not permitted"), so this
-      # stack runs with the same privileges it has on the board's own image.
-      # The fleet policy only checks that these keys are set, not their values.
       CapabilityBoundingSet = lib.mkForce [ ];
       AmbientCapabilities = lib.mkForce [ ];
       SystemCallFilter = lib.mkForce [ ];

@@ -1,20 +1,17 @@
 # Board support for the ZTE F50 / MU300 (Unisoc UMS9620, "ums9620_2h10_feimao").
 #
-# The device does not boot NixOS the way a PC does. Its boot chain is the one
-# from github.com/dikeckaan/mu300-linux: a stock Unisoc LK picks an Android
-# boot image (slot A or B), that image's initramfs mounts an ext4 filesystem in
-# the unpartitioned tail of the eMMC, reads <fs>/.mu300/boot-os and
-# switch_roots into <fs>/<name>, whose sbin/init or lib/systemd/systemd it
-# requires. Kernel, module tree and firmware are the project's, not NixOS':
-# /lib/modules/<release> is filled from the project's kernel bundle and nothing
-# in the store touches the hardware.
+# The device boots through github.com/dikeckaan/mu300-linux: LK → Android boot
+# image (slot A or B) → project initramfs. Kernel, module tree and firmware are
+# the project's, not NixOS's; nothing in the store touches the hardware.
 #
-# So what this module has to get right is that the system directory works as a
-# switch_root target: no initrd of its own, and an init that is the stage-2
-# script NixOS builds when boot.initrd.enable is off. That script mounts /proc,
-# /dev and /sys, remounts / read-write, runs the activation script and execs
-# systemd - which is what is needed after switch_root, where the filesystem is
-# already mounted and no other setup step exists.
+# Two layouts share this module:
+#   - standalone (tmpfsRoot = false): the initramfs mounts an ext4 system
+#     directory, reads <fs>/.mu300/boot-os and switch_roots into
+#     <fs>/<name>/sbin/init. nixosConfigurations.f50 and mu300Rootfs build this.
+#   - fleet (tmpfsRoot = true): mu300-fleet.nix mounts a tmpfs root plus the
+#     btrfs /nix partition and switches into /nix/var/nix/profiles/system.
+# Either way there is no initrd of our own: boot.initrd.enable = false gives the
+# stage-2 script NixOS builds (mount /proc /dev /sys, activation, exec systemd).
 {
   config,
   lib,
