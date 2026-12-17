@@ -1,0 +1,1052 @@
+/* MU300 Cockpit page: a bright editorial collage.
+   Bone paper, large colour fields, cut-paper shapes that are placed slightly
+   off-axis rather than in a uniform card grid. Overview cards overlap and
+   rotate like loose sheets; every other tab uses the same pastel paper pieces
+   for forms, lists and logs. On phones the tab row becomes a bottom dock. */
+
+:root {
+    color-scheme: light;
+    --mu-bg: #f7f4ec;
+    --mu-paper: #fffdf7;
+    --mu-ink: #141414;
+    --mu-text: #31312e;
+    --mu-muted: #77736a;
+    --mu-line: rgba(20, 20, 20, .12);
+
+    --mu-coral: #ff5c35;
+    --mu-blue: #2e5bff;
+    --mu-lime: #d7f25b;
+    --mu-sun: #ffdc55;
+    --mu-mint: #b7f2de;
+    --mu-peach: #ffd0ad;
+    --mu-lilac: #d9c6ff;
+    --mu-pink: #ffc1d6;
+    --mu-sky: #bfe2ff;
+
+    --mu-input: #fffefa;
+    --mu-input-edge: rgba(20, 20, 20, .16);
+    --mu-focus: rgba(255, 92, 53, .24);
+    --mu-danger: #d42d45;
+    --mu-danger-soft: #ffe3e8;
+    --mu-warn: #915000;
+    --mu-warn-soft: #fff0bf;
+    --mu-ok: #0b7a57;
+    --mu-ok-soft: #dcf7eb;
+
+    --mu-shadow-pop: 0 20px 50px rgba(52, 42, 28, .2);
+    --mu-pre-bg: #eef3ff;
+    --mu-pre-fg: #26325c;
+}
+
+* { box-sizing: border-box; }
+
+html {
+    background: var(--mu-bg);
+    scrollbar-color: rgba(255, 92, 53, .56) transparent;
+}
+
+body {
+    position: relative;
+    min-height: 100vh;
+    margin: 0;
+    overflow-x: hidden;
+    color: var(--mu-text);
+    background:
+        radial-gradient(ellipse 64% 54% at 0% 0%, #ffe16b 0%, rgba(255, 225, 107, 0) 61%),
+        radial-gradient(ellipse 53% 48% at 100% 4%, #b6e3ff 0%, rgba(182, 227, 255, 0) 63%),
+        radial-gradient(ellipse 52% 48% at 98% 94%, #ffbed6 0%, rgba(255, 190, 214, 0) 63%),
+        radial-gradient(ellipse 46% 42% at 22% 100%, #d8f3a2 0%, rgba(216, 243, 162, 0) 65%),
+        var(--mu-bg);
+    background-attachment: fixed;
+    font: 14px/1.6 "Avenir Next", "Helvetica Neue", "Segoe UI Variable Display",
+        "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Source Han Sans SC",
+        "Microsoft YaHei", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+}
+
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-image: radial-gradient(rgba(20, 20, 20, .08) .7px, transparent .8px);
+    background-size: 4px 4px;
+    opacity: .5;
+}
+
+/* oversized outline wordmark behind the page */
+body::after {
+    content: "MU300";
+    position: fixed;
+    right: -1.5vw;
+    bottom: -4.5vw;
+    z-index: 0;
+    pointer-events: none;
+    color: transparent;
+    -webkit-text-stroke: 1.5px rgba(20, 20, 20, .1);
+    font-size: clamp(7rem, 20vw, 19rem);
+    font-weight: 950;
+    line-height: .72;
+    letter-spacing: -.09em;
+    white-space: nowrap;
+}
+
+::selection { background: var(--mu-lime); color: var(--mu-ink); }
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+    background: rgba(255, 92, 53, .5);
+    border: 3px solid transparent;
+    border-radius: 999px;
+    background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover { background-color: rgba(255, 92, 53, .78); }
+
+/* ---- shell --------------------------------------------------------------------------------------------- */
+#app {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 1380px;
+    margin: 0 auto;
+    padding: 30px 28px 72px;
+}
+
+#app > h1 {
+    display: inline-flex;
+    align-items: center;
+    gap: 13px;
+    margin: 0 0 20px;
+    padding: 0;
+    color: var(--mu-ink);
+    font-size: clamp(2.3rem, 5vw, 3.65rem);
+    font-weight: 950;
+    line-height: .95;
+    letter-spacing: -.075em;
+}
+
+h1::before {
+    content: "M";
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 50px;
+    height: 50px;
+    border-radius: 17px 17px 17px 5px;
+    background: var(--mu-ink);
+    color: var(--mu-lime);
+    font-size: 1.32rem;
+    font-weight: 900;
+    letter-spacing: -.02em;
+    box-shadow: 6px 6px 0 var(--mu-coral);
+    transform: rotate(-5deg);
+}
+
+h1::after {
+    content: "● LIVE";
+    align-self: flex-start;
+    margin-top: 2px;
+    padding: 5px 9px;
+    border-radius: 6px;
+    background: var(--mu-ink);
+    color: var(--mu-lime);
+    font: 800 9.5px/1 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    letter-spacing: .12em;
+    transform: rotate(4deg);
+}
+
+/* ---- underline tab strip; horizontal bottom dock on phones --------------------------------------------- */
+.mu-tabs {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 20px;
+    margin: 0 0 24px;
+    padding: 12px 0 10px;
+    border-bottom: 1px solid rgba(20, 20, 20, .13);
+    background: rgba(247, 244, 236, .86);
+    backdrop-filter: blur(16px) saturate(1.25);
+    -webkit-backdrop-filter: blur(16px) saturate(1.25);
+    scrollbar-width: none;
+}
+.mu-tabs::-webkit-scrollbar { display: none; }
+
+.mu-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    width: auto;
+    padding: 5px 2px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--mu-muted);
+    font: inherit;
+    font-size: .86rem;
+    font-weight: 630;
+    line-height: 1.3;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color .14s, background-size .14s, transform .14s;
+}
+.mu-tab::before {
+    content: "";
+    flex: 0 0 6px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--mu-coral);
+}
+.mu-tab:nth-child(4n+2)::before { background: var(--mu-blue); }
+.mu-tab:nth-child(4n+3)::before { background: #d49b00; }
+.mu-tab:nth-child(4n)::before { background: #8e63ff; }
+
+.mu-tab.mu-active {
+    color: var(--mu-ink);
+    font-weight: 850;
+    background-image: linear-gradient(transparent 62%, var(--mu-lime) 62%, var(--mu-lime) 94%, transparent 94%);
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+}
+.mu-tab.mu-active::before { background: var(--mu-ink); transform: scale(1.15); }
+
+/* ---- content grids; overview is a loose collage of cut-paper pieces ------------------------------------ */
+#mu-main {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 22px;
+    align-items: start;
+    min-width: 0;
+}
+
+#mu-main > div,
+#mu-main > .mu-grid {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 22px;
+    align-items: start;
+    min-width: 0;
+}
+
+.mu-card {
+    --mu-span: 6;
+    --mu-card-bg: var(--mu-paper);
+    --mu-shape: 34px;
+    --mu-card-shadow: 0 14px 36px rgba(52, 42, 28, .07);
+    --mu-rot: 0deg;
+    position: relative;
+    grid-column: span var(--mu-span);
+    min-width: 0;
+    margin: 0;
+    padding: 24px 24px 22px;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    transform: rotate(var(--mu-rot));
+    transform-origin: 50% 50%;
+}
+
+/* the visible paper piece is a pseudo-element, so each one can have its own
+   organic outline and shadow while the DOM stays a plain section */
+.mu-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: var(--mu-shape);
+    background: var(--mu-card-bg);
+    box-shadow: var(--mu-card-shadow);
+    pointer-events: none;
+}
+.mu-card::after {
+    content: "";
+    position: absolute;
+    top: -24px;
+    right: -22px;
+    z-index: 0;
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 32% 30%, rgba(255, 255, 255, .7), rgba(255, 255, 255, .1) 62%, transparent 70%);
+    pointer-events: none;
+}
+.mu-card > * { position: relative; z-index: 1; }
+
+/* default paper pieces for other tabs */
+#mu-main > .mu-card:nth-child(4n+1) {
+    --mu-card-bg: linear-gradient(150deg, #fff1c8, #ffe6ae);
+    --mu-shape: 44px 22px 44px 22px;
+    --mu-card-shadow: 0 16px 38px rgba(185, 145, 60, .14);
+}
+#mu-main > .mu-card:nth-child(4n+2) {
+    --mu-card-bg: linear-gradient(150deg, #def4ff, #cae9ff);
+    --mu-shape: 22px 44px 22px 44px;
+    --mu-card-shadow: 0 16px 38px rgba(78, 140, 190, .14);
+}
+#mu-main > .mu-card:nth-child(4n+3) {
+    --mu-card-bg: linear-gradient(150deg, #e6f9c9, #d6f1b6);
+    --mu-shape: 44px 44px 22px 44px;
+    --mu-card-shadow: 0 16px 38px rgba(122, 158, 65, .14);
+}
+#mu-main > .mu-card:nth-child(4n) {
+    --mu-card-bg: linear-gradient(150deg, #ffe3ec, #ffd2e2);
+    --mu-shape: 44px 22px 44px 44px;
+    --mu-card-shadow: 0 16px 38px rgba(190, 104, 140, .14);
+}
+
+/* overview placements: not a uniform matrix. Cards change width, overlap the
+   gutter, tilt in alternating directions and leave uneven air around them. */
+#mu-main > .mu-grid { gap: 18px 22px; align-items: start; }
+
+#mu-main #mu-signal { --mu-span: 7; }
+#mu-main #mu-data { --mu-span: 5; }
+#mu-main #mu-device { --mu-span: 4; }
+#mu-main #mu-usage { --mu-span: 4; }
+#mu-main #mu-ov-wifi { --mu-span: 4; }
+#mu-main #mu-rates { --mu-span: 5; }
+#mu-main #mu-ov-vpn { --mu-span: 3; }
+#mu-main #mu-recovery { --mu-span: 12; }
+
+@media (min-width: 961px) {
+    #mu-main > .mu-grid #mu-signal {
+        grid-column: 1 / span 7;
+        grid-row: 1;
+        z-index: 2;
+        margin-right: -4px;
+        padding: 34px 40px 30px;
+        --mu-rot: -.9deg;
+    }
+    #mu-main > .mu-grid #mu-data {
+        grid-column: 8 / span 5;
+        grid-row: 1;
+        z-index: 3;
+        margin-top: 44px;
+        margin-left: -28px;
+        --mu-rot: 1.4deg;
+    }
+    #mu-main > .mu-grid #mu-device {
+        grid-column: 1 / span 4;
+        grid-row: 2 / span 2;
+        z-index: 4;
+        align-self: stretch;
+        margin-top: -12px;
+        padding: 25px 24px 20px;
+        --mu-rot: -1.15deg;
+    }
+    #mu-main > .mu-grid #mu-usage {
+        grid-column: 5 / span 4;
+        grid-row: 2;
+        margin-top: 12px;
+        --mu-rot: .9deg;
+    }
+    #mu-main > .mu-grid #mu-ov-wifi {
+        grid-column: 9 / span 4;
+        grid-row: 2;
+        margin-top: -4px;
+        --mu-rot: -.8deg;
+    }
+    #mu-main > .mu-grid #mu-rates {
+        grid-column: 5 / span 5;
+        grid-row: 3;
+        margin-top: 2px;
+        --mu-rot: -.65deg;
+    }
+    #mu-main > .mu-grid #mu-ov-vpn {
+        grid-column: 10 / span 3;
+        grid-row: 3;
+        margin-top: 12px;
+        margin-left: -12px;
+        --mu-rot: 1.2deg;
+    }
+    #mu-main > .mu-grid #mu-recovery {
+        grid-column: 2 / -1;
+        grid-row: 4;
+        z-index: 2;
+        margin-top: 14px;
+        --mu-rot: -.35deg;
+    }
+}
+
+/* tablets in landscape: two loose columns, no overlap, no tilt */
+@media (min-width: 761px) and (max-width: 960px) {
+    #mu-main #mu-signal,
+    #mu-main #mu-recovery { --mu-span: 12; }
+    #mu-main #mu-data,
+    #mu-main #mu-device,
+    #mu-main #mu-usage,
+    #mu-main #mu-ov-wifi,
+    #mu-main #mu-rates,
+    #mu-main #mu-ov-vpn { --mu-span: 6; }
+    #mu-main > .mu-grid .mu-card {
+        grid-row: auto;
+        margin: 0;
+        --mu-rot: 0deg;
+    }
+}
+
+/* cut-paper colours and irregular outlines for the overview pieces */
+#mu-main > .mu-grid #mu-signal {
+    --mu-card-bg:
+        radial-gradient(circle at 88% 10%, rgba(255, 255, 255, .6), transparent 32%),
+        linear-gradient(135deg, #ffe15a 0%, #ffbd59 55%, #ff9474 100%);
+    --mu-shape: 64px 118px 64px 110px / 82px 72px 100px 80px;
+    --mu-card-shadow: 24px 28px 0 rgba(255, 100, 55, .12), 0 26px 60px rgba(255, 150, 55, .22);
+}
+#mu-main > .mu-grid #mu-signal::after {
+    top: auto;
+    right: -36px;
+    bottom: -54px;
+    width: 200px;
+    height: 200px;
+    opacity: .78;
+}
+#mu-main > .mu-grid #mu-data {
+    --mu-card-bg: linear-gradient(150deg, #bcf5e5 0%, #9de6ff 100%);
+    --mu-shape: 30px 78px 38px 68px;
+    --mu-card-shadow: -10px 18px 0 rgba(50, 150, 170, .1), 0 20px 44px rgba(62, 163, 186, .2);
+}
+#mu-main > .mu-grid #mu-device {
+    --mu-card-bg: linear-gradient(160deg, #e9dcff 0%, #d4c1ff 100%);
+    --mu-shape: 72px 26px 32px 72px;
+    --mu-card-shadow: 14px 20px 0 rgba(124, 88, 200, .1), 0 22px 46px rgba(130, 98, 200, .18);
+}
+#mu-main > .mu-grid #mu-usage {
+    --mu-card-bg: linear-gradient(150deg, #e8f99a 0%, #d2ef8b 100%);
+    --mu-shape: 34px 28px 76px 26px;
+    --mu-card-shadow: 10px 16px 0 rgba(128, 160, 45, .1), 0 18px 40px rgba(122, 158, 62, .16);
+}
+#mu-main > .mu-grid #mu-ov-wifi {
+    --mu-card-bg: linear-gradient(150deg, #ffd7b8 0%, #ffbd92 100%);
+    --mu-shape: 74px 28px 32px 70px;
+    --mu-card-shadow: -8px 18px 0 rgba(200, 125, 60, .1), 0 18px 40px rgba(192, 128, 70, .17);
+}
+#mu-main > .mu-grid #mu-rates {
+    --mu-card-bg: linear-gradient(150deg, #c9e9ff 0%, #aad8ff 100%);
+    --mu-shape: 28px 72px 32px 78px;
+    --mu-card-shadow: 12px 18px 0 rgba(60, 125, 190, .1), 0 20px 44px rgba(78, 138, 194, .17);
+}
+#mu-main > .mu-grid #mu-ov-vpn {
+    --mu-card-bg: linear-gradient(150deg, #ffc8dc 0%, #ffb0cd 100%);
+    --mu-shape: 36px 36px 74px 24px;
+    --mu-card-shadow: -8px 18px 0 rgba(200, 80, 130, .1), 0 18px 40px rgba(190, 96, 138, .16);
+}
+#mu-main > .mu-grid #mu-recovery {
+    --mu-card-bg:
+        radial-gradient(circle at 94% 18%, rgba(255, 198, 112, .58), transparent 24rem),
+        radial-gradient(circle at 4% 92%, rgba(192, 231, 255, .68), transparent 20rem),
+        linear-gradient(135deg, #fff4d3, #ffe9ec);
+    --mu-shape: 84px 30px 84px 30px;
+    --mu-card-shadow: 0 18px 44px rgba(170, 145, 105, .14);
+}
+
+#mu-hotspot { --mu-card-bg: linear-gradient(150deg, #d6f2ff, #bfe3ff); --mu-shape: 48px 22px 48px 22px; }
+#mu-wifi-client { --mu-card-bg: linear-gradient(150deg, #ffe0c2, #ffcfa4); --mu-shape: 22px 48px 22px 48px; }
+#mu-power { --mu-card-bg: linear-gradient(150deg, #ffe1ec, #ffcddd); --mu-shape: 44px 22px 44px 22px; }
+#mu-power-profiles { --mu-card-bg: linear-gradient(150deg, #e8f8b4, #d7f0a0); --mu-shape: 22px 44px 22px 44px; }
+
+/* pages with a wide list, table, log or form take the full row */
+#mu-main #mu-vpn,
+#mu-main #mu-sms-list,
+#mu-main #mu-sms-forward-log,
+#mu-main #mu-at-history,
+#mu-main #mu-traffic-days,
+#mu-main #mu-logs,
+#mu-main #mu-updates,
+#mu-main #mu-extras,
+#mu-main #mu-mirror,
+#mu-main #mu-packages { --mu-span: 12; }
+#mu-main #mu-power { --mu-span: 5; }
+#mu-main #mu-power-profiles { --mu-span: 7; }
+
+h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 12px;
+    color: var(--mu-ink);
+    font-size: .78rem;
+    font-weight: 830;
+    line-height: 1.35;
+    letter-spacing: .075em;
+}
+h2::before {
+    content: "";
+    flex: 0 0 14px;
+    width: 14px;
+    height: 3px;
+    border-radius: 99px;
+    background: var(--mu-ink);
+    opacity: .8;
+}
+
+h3 {
+    display: inline-block;
+    margin: 20px 0 8px;
+    padding: 2px 9px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, .62);
+    color: var(--mu-ink);
+    font-size: .8rem;
+    font-weight: 820;
+    letter-spacing: .01em;
+}
+
+/* ---- rows: exposed text on coloured paper, separated only by loose dashes -------------------------------- */
+.mu-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    padding: 7px 0;
+    border-bottom: 1px dashed var(--mu-line);
+}
+.mu-row:last-child { border-bottom: 0; padding-bottom: 2px; }
+.mu-k {
+    flex: 0 1 auto;
+    color: var(--mu-muted);
+    font-size: .78rem;
+    font-weight: 600;
+}
+.mu-v {
+    flex: 1 1 auto;
+    color: var(--mu-ink);
+    font-size: .9rem;
+    font-weight: 760;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+#mu-main .mu-card .mu-k { color: rgba(20, 20, 20, .62); }
+.mu-row .mu-btn { flex: 0 0 auto; margin: 0 0 0 8px; }
+
+/* the tall device paper is compact so its edge aligns with two rows beside it */
+#mu-device .mu-row { padding: 5px 0; }
+#mu-device .mu-v { font-size: .82rem; }
+
+/* hero: a giant sun-warm sheet with oversized numerals and no inner panels */
+#mu-signal > div {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 18px;
+}
+#mu-signal > div > .mu-row { border-bottom-color: rgba(20, 20, 20, .16); }
+#mu-signal > div > .mu-row:nth-child(1) {
+    grid-column: 1 / -1;
+    display: block;
+    padding: 0 0 5px;
+    border-bottom: 0;
+}
+#mu-signal > div > .mu-row:nth-child(1) .mu-k {
+    display: block;
+    margin-bottom: 3px;
+    font-size: .72rem;
+    letter-spacing: .04em;
+}
+#mu-signal > div > .mu-row:nth-child(1) .mu-v {
+    display: block;
+    color: var(--mu-ink);
+    font-size: clamp(2rem, 3.9vw, 2.9rem);
+    font-weight: 950;
+    line-height: 1.02;
+    letter-spacing: -.06em;
+    text-align: left;
+    text-transform: uppercase;
+}
+#mu-signal > div > .mu-row:nth-child(2) {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    padding: 4px 0 12px;
+    border-bottom: 0;
+}
+#mu-signal > div > .mu-row:nth-child(2) .mu-k { font-size: .76rem; }
+#mu-signal > div > .mu-row:nth-child(2) .mu-v {
+    flex: 0 0 auto;
+    padding: 4px 12px;
+    border-radius: 6px;
+    background: var(--mu-ink);
+    color: var(--mu-lime);
+    font-size: .82rem;
+    font-weight: 830;
+    letter-spacing: .06em;
+    text-align: left;
+    transform: rotate(-2deg);
+}
+#mu-signal > div > .mu-row:nth-child(3) {
+    grid-column: 1 / -1;
+    padding: 0 0 14px;
+}
+#mu-signal > div > .mu-row:nth-child(3) .mu-v { font-size: 1rem; font-weight: 780; }
+#mu-signal > div > .mu-row:nth-child(4),
+#mu-signal > div > .mu-row:nth-child(5) {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1px;
+    margin: 0;
+    padding: 10px 0 0;
+    border: 0;
+}
+#mu-signal > div > .mu-row:nth-child(4) .mu-k,
+#mu-signal > div > .mu-row:nth-child(5) .mu-k {
+    font-size: .73rem;
+    letter-spacing: .05em;
+}
+#mu-signal > div > .mu-row:nth-child(4) .mu-v,
+#mu-signal > div > .mu-row:nth-child(5) .mu-v {
+    color: var(--mu-ink);
+    font-size: clamp(1.55rem, 2.7vw, 2.15rem);
+    font-weight: 950;
+    line-height: 1.03;
+    letter-spacing: -.05em;
+    text-align: left;
+}
+#mu-signal .mu-note {
+    grid-column: 1 / -1;
+    border: 0;
+    background: rgba(255, 255, 255, .55);
+    color: var(--mu-ink);
+}
+#mu-data .mu-v { font-size: .94rem; }
+
+/* ---- notes and messages ------------------------------------------------------------------------------- */
+.mu-note {
+    margin: 10px 0;
+    padding: 11px 14px;
+    border: 0;
+    border-radius: 16px 16px 16px 5px;
+    background: rgba(255, 255, 255, .62);
+    color: var(--mu-text);
+    font-size: .82rem;
+    line-height: 1.65;
+}
+.mu-note.mu-warn { background: var(--mu-warn-soft); color: var(--mu-warn); }
+.mu-note.mu-error { background: var(--mu-danger-soft); color: var(--mu-danger); }
+.mu-note.mu-danger-box {
+    padding: 14px 16px;
+    border-radius: 20px;
+    background: linear-gradient(135deg, #ffe0d8, #ffd7e5);
+    color: #a02135;
+    font-weight: 720;
+}
+
+.mu-msg {
+    margin: 10px 0;
+    padding: 12px 14px;
+    border: 0;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, .62);
+}
+.mu-msg-head { color: var(--mu-muted); font-size: .79rem; font-weight: 620; }
+.mu-msg-text { margin: 6px 0 0; color: var(--mu-text); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* ---- buttons: solid sticker blocks -------------------------------------------------------------------- */
+.mu-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 36px;
+    margin: 8px 8px 0 0;
+    padding: 7px 15px;
+    border: 1.5px solid rgba(20, 20, 20, .16);
+    border-radius: 13px 13px 13px 5px;
+    background: var(--mu-paper);
+    color: var(--mu-ink);
+    font: inherit;
+    font-size: .82rem;
+    font-weight: 780;
+    line-height: 1.2;
+    cursor: pointer;
+    box-shadow: 3px 3px 0 rgba(20, 20, 20, .14);
+    transition: transform .12s, box-shadow .12s, background .12s, border-color .12s;
+}
+.mu-btn.mu-primary {
+    border-color: var(--mu-ink);
+    background: var(--mu-ink);
+    color: var(--mu-lime);
+    box-shadow: 3px 3px 0 var(--mu-coral);
+}
+.mu-btn.mu-danger {
+    border-color: rgba(212, 45, 69, .28);
+    background: var(--mu-danger-soft);
+    color: var(--mu-danger);
+    box-shadow: 3px 3px 0 rgba(212, 45, 69, .14);
+}
+.mu-btn.mu-danger.mu-primary {
+    border-color: #b8243a;
+    background: var(--mu-danger);
+    color: #fff;
+    box-shadow: 3px 3px 0 rgba(120, 15, 35, .24);
+}
+.mu-btn:disabled { opacity: .48; cursor: not-allowed; box-shadow: none; }
+.mu-btn.mu-busy { cursor: progress; }
+.mu-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 0; margin-top: 4px; }
+
+/* ---- forms -------------------------------------------------------------------------------------------- */
+label {
+    display: block;
+    margin: 12px 0 6px;
+    color: rgba(20, 20, 20, .68);
+    font-size: .78rem;
+    font-weight: 720;
+}
+input, textarea, select {
+    width: 100%;
+    max-width: 440px;
+    padding: 10px 13px;
+    border: 2px solid transparent;
+    border-radius: 14px;
+    background: var(--mu-input);
+    color: var(--mu-ink);
+    font: inherit;
+    font-size: .88rem;
+    box-shadow: inset 0 0 0 1.5px rgba(20, 20, 20, .14);
+    transition: border-color .14s, box-shadow .14s, background .14s;
+}
+textarea { min-height: 92px; resize: vertical; line-height: 1.55; }
+select {
+    padding-right: 36px;
+    cursor: pointer;
+    appearance: none;
+    background-image: linear-gradient(45deg, transparent 50%, var(--mu-ink) 50%),
+        linear-gradient(135deg, var(--mu-ink) 50%, transparent 50%);
+    background-position: calc(100% - 19px) 50%, calc(100% - 13px) 50%;
+    background-size: 6px 6px, 6px 6px;
+    background-repeat: no-repeat;
+}
+input::placeholder, textarea::placeholder { color: var(--mu-muted); opacity: .8; }
+input:focus, textarea:focus, select:focus {
+    outline: none;
+    border-color: var(--mu-coral);
+    box-shadow: 0 0 0 4px var(--mu-focus);
+}
+input[type="file"] { padding: 8px 10px; font-size: .82rem; }
+input[type="file"]::file-selector-button {
+    margin-right: 10px;
+    padding: 5px 12px;
+    border: 0;
+    border-radius: 9px;
+    background: var(--mu-ink);
+    color: var(--mu-lime);
+    font: inherit;
+    font-weight: 720;
+    cursor: pointer;
+}
+.mu-field { margin-bottom: 8px; }
+.mu-field > label { margin-top: 12px; }
+
+.mu-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 8px 0;
+    color: var(--mu-text);
+    font-size: .85rem;
+    font-weight: 620;
+    cursor: pointer;
+}
+.mu-check input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    padding: 0;
+    border-radius: 6px;
+    accent-color: var(--mu-coral);
+    box-shadow: none;
+    cursor: pointer;
+}
+.mu-actions .mu-check.mu-band {
+    margin: 6px 7px 0 0;
+    padding: 6px 12px;
+    border: 1.5px solid rgba(20, 20, 20, .14);
+    border-radius: 11px 11px 11px 4px;
+    background: rgba(255, 255, 255, .72);
+    font-size: .8rem;
+    font-weight: 700;
+}
+.mu-actions .mu-check.mu-band input { width: 15px; height: 15px; margin: 0; }
+
+/* ---- tables ------------------------------------------------------------------------------------------- */
+.mu-table {
+    width: 100%;
+    margin: 8px 0 12px;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: .85rem;
+}
+.mu-table th, .mu-table td {
+    padding: 9px 11px;
+    text-align: left;
+    vertical-align: middle;
+    border-bottom: 1px dashed var(--mu-line);
+}
+.mu-table th {
+    color: rgba(20, 20, 20, .74);
+    background: rgba(255, 255, 255, .58);
+    font-size: .73rem;
+    font-weight: 820;
+    letter-spacing: .05em;
+    white-space: nowrap;
+}
+.mu-table th:first-child { border-radius: 12px 0 0 12px; padding-left: 13px; }
+.mu-table th:last-child { border-radius: 0 12px 12px 0; }
+.mu-table tbody tr:last-child td { border-bottom: 0; }
+.mu-table td input, .mu-table td select { max-width: 170px; padding: 7px 11px; border-radius: 11px; }
+.mu-table td input[type="checkbox"] { width: 17px; height: 17px; padding: 0; }
+.mu-table td .mu-btn { margin: 0; min-height: 30px; padding: 4px 12px; font-size: .78rem; }
+
+/* ---- terminal / logs / details ------------------------------------------------------------------------ */
+.mu-pre {
+    max-height: 420px;
+    margin: 10px 0;
+    padding: 14px 15px;
+    overflow: auto;
+    border: 0;
+    border-radius: 18px 18px 18px 6px;
+    background: var(--mu-pre-bg);
+    color: var(--mu-pre-fg);
+    box-shadow: inset 0 0 0 1px rgba(40, 51, 92, .08);
+    font: 12px/1.65 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+.mu-pre:empty { display: none; }
+
+details { margin-top: 12px; }
+details summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 13px;
+    border: 0;
+    border-radius: 11px 11px 11px 4px;
+    background: rgba(255, 255, 255, .68);
+    box-shadow: inset 0 0 0 1.5px rgba(20, 20, 20, .12);
+    color: var(--mu-ink);
+    font-size: .81rem;
+    font-weight: 720;
+    list-style: none;
+    cursor: pointer;
+    user-select: none;
+}
+details summary::-webkit-details-marker { display: none; }
+details summary::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-right: 1.8px solid var(--mu-ink);
+    border-bottom: 1.8px solid var(--mu-ink);
+    transform: rotate(-45deg);
+    transition: transform .16s;
+}
+details[open] summary::before { transform: rotate(45deg); }
+
+/* ---- toast and background job ------------------------------------------------------------------------- */
+#mu-toast {
+    position: fixed;
+    bottom: 22px;
+    left: 50%;
+    z-index: 100;
+    width: min(520px, calc(100vw - 28px));
+    pointer-events: none;
+    transform: translateX(-50%);
+}
+#mu-toast:empty { display: none; }
+.mu-toast {
+    margin: 0;
+    padding: 11px 17px;
+    border-radius: 16px 16px 16px 5px;
+    background: var(--mu-ink);
+    color: var(--mu-lime);
+    font-size: .85rem;
+    font-weight: 720;
+    white-space: pre-wrap;
+    box-shadow: var(--mu-shadow-pop);
+}
+.mu-toast.mu-error { background: var(--mu-danger); color: #fff; }
+
+#mu-job {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 90;
+    width: min(420px, calc(100vw - 24px));
+    max-height: 70vh;
+    overflow: auto;
+}
+#mu-job:empty { display: none; }
+#mu-job-card {
+    --mu-card-bg: var(--mu-paper);
+    --mu-shape: 32px;
+    --mu-card-shadow: var(--mu-shadow-pop);
+    margin: 0;
+    padding: 22px;
+}
+#mu-job-card .mu-note { background: var(--mu-warn-soft); color: var(--mu-warn); }
+
+/* ---- interaction states ------------------------------------------------------------------------------- */
+.mu-btn:focus-visible,
+.mu-tab:focus-visible,
+details summary:focus-visible {
+    outline: 2px solid var(--mu-coral);
+    outline-offset: 3px;
+}
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible { outline: none; }
+
+@media (hover: hover) {
+    .mu-tab:not(.mu-active):hover { color: var(--mu-ink); }
+    .mu-tab:not(.mu-active):hover::before { transform: scale(1.3); }
+    .mu-btn:not(:disabled):hover {
+        transform: translate(-1px, -1px);
+        box-shadow: 4px 4px 0 rgba(20, 20, 20, .18);
+    }
+    .mu-btn.mu-primary:not(:disabled):hover {
+        background: #2a2a2a;
+        box-shadow: 4px 4px 0 var(--mu-coral);
+    }
+    .mu-btn.mu-danger:not(:disabled):hover { border-color: rgba(212, 45, 69, .5); }
+    details summary:hover { background: rgba(255, 255, 255, .92); }
+}
+
+.mu-btn:active:not(:disabled) {
+    transform: translate(2px, 2px);
+    box-shadow: 0 0 0 rgba(20, 20, 20, .16);
+}
+
+/* ---- compact desktop widths --------------------------------------------------------------------------- */
+@media (max-width: 1180px) {
+    #app { padding: 22px 20px 60px; }
+    #mu-main,
+    #mu-main > div,
+    #mu-main > .mu-grid { gap: 16px 18px; }
+    #mu-main .mu-card { padding: 21px 20px 19px; }
+    .mu-tabs { gap: 2px 14px; }
+    .mu-tab { font-size: .82rem; }
+}
+
+/* ---- tablet / phone: bottom-floating dock ------------------------------------------------------------- */
+@media (max-width: 760px) {
+    #app {
+        max-width: 820px;
+        padding: 16px 12px calc(96px + env(safe-area-inset-bottom));
+    }
+    #app > h1 { margin-bottom: 14px; font-size: 2rem; gap: 10px; }
+    h1::before { width: 40px; height: 40px; border-radius: 14px 14px 14px 4px; font-size: 1rem; box-shadow: 4px 4px 0 var(--mu-coral); }
+    h1::after { font-size: 8px; padding: 4px 7px; }
+
+    .mu-tabs {
+        position: fixed;
+        top: auto;
+        right: 10px;
+        bottom: calc(10px + env(safe-area-inset-bottom));
+        left: 10px;
+        z-index: 60;
+        flex-wrap: nowrap;
+        gap: 4px;
+        margin: 0;
+        padding: 6px;
+        overflow-x: auto;
+        overflow-y: hidden;
+        border: 1px solid rgba(255, 255, 255, .9);
+        border-radius: 22px;
+        background: rgba(255, 253, 247, .92);
+        box-shadow: var(--mu-shadow-pop);
+        -webkit-overflow-scrolling: touch;
+    }
+    .mu-tab {
+        flex: 1 0 auto;
+        justify-content: center;
+        min-width: 58px;
+        padding: 9px 11px;
+        border-radius: 14px;
+        font-size: .68rem;
+        text-align: center;
+        background-image: none;
+    }
+    .mu-tab::before { width: 6px; height: 6px; }
+    .mu-tab.mu-active {
+        background: var(--mu-ink);
+        color: var(--mu-lime);
+        box-shadow: 2px 2px 0 var(--mu-coral);
+    }
+    .mu-tab.mu-active::before { background: var(--mu-lime); }
+
+    #mu-main,
+    #mu-main > div,
+    #mu-main > .mu-grid { gap: 12px; }
+    #mu-main #mu-signal,
+    #mu-main #mu-data,
+    #mu-main #mu-rates,
+    #mu-main #mu-recovery { --mu-span: 12; }
+    #mu-main #mu-device,
+    #mu-main #mu-usage,
+    #mu-main #mu-ov-wifi,
+    #mu-main #mu-ov-vpn { --mu-span: 6; }
+    #mu-main .mu-card { padding: 20px 18px 18px; --mu-rot: 0deg; }
+
+    #mu-job { right: 12px; bottom: calc(82px + env(safe-area-inset-bottom)); left: 12px; width: auto; max-height: 52vh; }
+    #mu-toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
+}
+
+/* ---- phone: single loose column, no rotations --------------------------------------------------------- */
+@media (max-width: 620px) {
+    #app { padding: 12px 10px calc(90px + env(safe-area-inset-bottom)); }
+    #app > h1 { margin-bottom: 12px; font-size: 1.8rem; }
+    #mu-main,
+    #mu-main > div,
+    #mu-main > .mu-grid { gap: 11px; }
+    #mu-main .mu-card,
+    #mu-main > .mu-grid .mu-card {
+        grid-column: 1 / -1;
+        padding: 18px 15px 16px;
+        margin: 0;
+        --mu-rot: 0deg;
+    }
+    #mu-main #mu-signal { padding: 22px 18px 19px; }
+
+    h2 { font-size: .79rem; margin-bottom: 10px; }
+    h3 { margin: 17px 0 7px; font-size: .79rem; }
+
+    .mu-row { flex-direction: column; align-items: stretch; gap: 3px; padding: 7px 0; }
+    .mu-v { text-align: left; }
+    .mu-row .mu-btn { margin: 6px 0 0; align-self: flex-start; }
+
+    #mu-signal > div { gap: 0 12px; }
+    #mu-signal > div > .mu-row:nth-child(1) .mu-v { font-size: 1.65rem; }
+    #mu-signal > div > .mu-row:nth-child(2) { flex-direction: row; }
+    #mu-signal > div > .mu-row:nth-child(4) .mu-v,
+    #mu-signal > div > .mu-row:nth-child(5) .mu-v { font-size: 1.35rem; }
+
+    input, textarea, select { max-width: none; width: 100%; padding: 11px 13px; font-size: .9rem; }
+    .mu-btn { min-height: 42px; padding: 9px 16px; margin: 7px 7px 0 0; font-size: .86rem; }
+    .mu-actions .mu-check.mu-band { margin: 7px 7px 0 0; padding: 8px 12px; }
+    .mu-check input[type="checkbox"] { width: 20px; height: 20px; }
+
+    .mu-table { display: block; overflow-x: auto; white-space: nowrap; }
+    .mu-table th, .mu-table td { padding: 8px 11px 8px 0; }
+    .mu-table td input, .mu-table td select { max-width: none; min-width: 9em; }
+    .mu-table th:first-child { padding-left: 12px; }
+
+    .mu-pre { max-height: 260px; padding: 12px; font-size: 11px; border-radius: 15px; }
+    .mu-toast { padding: 10px 14px; font-size: .84rem; }
+    details summary { padding: 8px 12px; min-height: 38px; }
+
+    .mu-tab { min-width: 56px; padding: 8px 9px; font-size: .67rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+    }
+}

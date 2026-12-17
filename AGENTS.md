@@ -11,6 +11,7 @@
 - `modules/mu300-modem.nix`：modem 栈（`mu300-vendor`、`cp_diskserver`、`refnotify`、mobile-data）。
 - `modules/mu300-fleet.nix`：fleet 适配层（tmpfs 根 + btrfs `/nix`、hardening 预设）。
 - `pkgs/`：`mu300-rootfs.nix` 镜像构建、`mu300-deploy.sh` 安装、`mu300-invariants.sh` 判据、`mu300-init.sh`、`mu300-userland.nix`、`mu300-kernel-modules.nix`、面板。
+- `pkgs/mu300-panel/`：Cockpit 面板包；`theme.css` 通用样式，`studio.css`/`studio.js` 把所有标签页合并成单页（概览仪表盘 + 按任务自定的 7 个分类组 + 设置目录和即时搜索；`studio.js` 同时跳过 limited-access 限制，嵌入外壳时跳到独立整页），`paper.css`/`paper-doodles.svg` 提供全页统一的撕边便签纸卡片、胶带、画布涂鸦和错落拼贴布局，`branding.css` 隐藏 Cockpit 侧栏/顶栏并把 iframe 撑满视口，由 `modules/mu300.nix` 安装到 `/etc/cockpit/branding/branding.css`。面板也可直接打开 `/cockpit/@localhost/mu300/index.html`（Cockpit 登录后即独立全屏页）。
 - `firmware/`：从原厂镜像读回的 blob 与 `SHA256SUMS`；不要拿别的机器 blob 顶替。
 - `tests/`：`self-check`（坏归档拒绝）、`try-boot`（回退分支）、`panel-i18n`（中文本地化）、`fleet-eval`（fleet 组合求值）。
 - `docs/RECOVERY.md` 设备事实与操作限制；`docs/HISTORY.md` 历史记录（不是当前状态）；`docs/zte_f50_1v8_testpoint.png` 测试点照片。
@@ -22,6 +23,7 @@
   `nix build --max-jobs 0 .#checks.x86_64-linux.rootfs-invariants .#checks.x86_64-linux.invariants-reject-broken .#checks.x86_64-linux.try-boot .#checks.x86_64-linux.panel-i18n`
 - 独立镜像：`nix build --max-jobs 0 .#rootfs`。rootfs 的 store 闭包跳过内核只匹配 `linux-<版本>`/`linux-modules-<版本>`/`linux-headers-<版本>`，**不要用 `*-linux-[0-9]*`**（会吞掉 `util-linux-*-mount`）。
 - 构建、部署、真机验证分别报告，不把构建成功当成部署成功。
+- Cockpit 外壳样式由 `/etc/cockpit/branding/branding.css` 提供；`cockpit-ws` 在实例启动时缓存静态根，改样式后需重启正在运行的 `cockpit-wsinstance-https@…`（或重新登录）才生效。
 
 ## 部署
 

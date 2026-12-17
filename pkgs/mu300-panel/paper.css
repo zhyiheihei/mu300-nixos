@@ -1,0 +1,886 @@
+/* Paper layer for the MU300 Cockpit panel.
+ *
+ * The page sits on one continuous bright wash instead of a stack of painted
+ * boxes. Every section is a sheet of torn note paper (cream fibre stock, a
+ * hand-ripped outline, a soft cast shadow and a slight lean) so the content
+ * keeps a single tactile material even on pages with many sections.
+ * Layout is a staggered twelve-column collage: sections take uneven widths
+ * and vertical offsets instead of forming a uniform matrix. Loaded after
+ * theme.css and studio.css so it owns the final surface and placement. */
+
+:root {
+    --paper-cream: #fffdf2;
+    --paper-lemon: #fff2ad;
+    --paper-sky: #e7f4ff;
+    --paper-peach: #ffead7;
+    --paper-mint: #e5f5e8;
+    --paper-lilac: #f0e9ff;
+    --paper-rose: #ffe6ef;
+    --paper-lime: #f2f8d3;
+    --paper-grain:
+        repeating-linear-gradient(112deg, rgba(110, 85, 45, .011) 0 1px, transparent 1px 13px),
+        repeating-linear-gradient(22deg, rgba(255, 255, 255, .24) 0 1px, transparent 1px 17px),
+        radial-gradient(rgba(95, 70, 35, .04) .55px, transparent .9px),
+        radial-gradient(rgba(255, 255, 255, .5) .6px, transparent .9px);
+    --paper-texture-size: auto, auto, 6px 6px, 8px 8px;
+    --torn-1: polygon(
+        0.5% 1.2%, 3.8% 0.4%, 8.1% 1%, 13.2% 0.3%, 19.4% 0.9%, 26.1% 0.3%, 33.7% 1%,
+        41.2% 0.4%, 50.4% 0.9%, 59.1% 0.3%, 68.3% 0.9%, 77.2% 0.4%, 86.1% 0.9%,
+        94.3% 0.3%, 99.1% 0.9%, 99.6% 7.4%, 99% 15.2%, 99.7% 24.1%, 98.9% 34.3%,
+        99.5% 45.2%, 98.9% 56.4%, 99.6% 67.2%, 99% 78.3%, 99.5% 89.1%, 98.6% 99%,
+        94.7% 99.4%, 87.8% 98.8%, 79.2% 99.5%, 70.4% 98.8%, 60.1% 99.4%, 50.2% 98.8%,
+        40.4% 99.5%, 30.1% 98.9%, 20.2% 99.4%, 11.3% 98.8%, 4.1% 99.4%, 0.6% 99%,
+        1.1% 91.2%, 0.4% 82.4%, 1% 72.1%, 0.3% 62.3%, 1.1% 51.4%, 0.4% 40.2%,
+        1% 29.1%, 0.3% 18.4%, 0.9% 8.3%);
+    --torn-2: polygon(
+        0.8% 0.7%, 5.4% 1.1%, 10.2% 0.3%, 16.1% 0.9%, 23.3% 0.2%, 31.4% 0.8%, 39.7% 0.3%,
+        48.1% 0.9%, 56.6% 0.2%, 65.2% 0.8%, 74.1% 0.3%, 83.3% 0.9%, 91.5% 0.3%, 97.2% 0.8%,
+        99.2% 0.5%, 98.9% 8.1%, 99.5% 17.2%, 98.8% 27.4%, 99.5% 38.2%, 98.9% 49.3%,
+        99.6% 60.1%, 98.9% 71.4%, 99.5% 82.5%, 98.8% 93.2%, 99.3% 99.5%,
+        93.2% 98.8%, 84.4% 99.4%, 75.1% 98.7%, 65.7% 99.4%, 55.4% 98.8%, 45.2% 99.4%,
+        35.1% 98.8%, 25.4% 99.5%, 15.2% 98.8%, 7.4% 99.4%, 0.7% 98.9%,
+        0.4% 90.1%, 1% 80.4%, 0.3% 69.2%, 1% 58.3%, 0.4% 47.1%, 1.1% 36.2%,
+        0.4% 25.3%, 1% 14.2%, 0.5% 5.2%);
+    --torn-3: polygon(
+        1% 0.4%, 6.2% 0.9%, 12.4% 0.2%, 18.1% 0.8%, 25.2% 0.2%, 32.4% 0.9%, 40.3% 0.4%,
+        48.2% 1%, 57.1% 0.3%, 66.2% 0.9%, 75.4% 0.4%, 84.1% 1%, 92.3% 0.4%, 98.2% 1%,
+        99.6% 5.2%, 99% 14.1%, 99.7% 23.3%, 98.9% 33.2%, 99.5% 43.4%, 98.9% 54.1%,
+        99.6% 64.2%, 98.9% 75.3%, 99.5% 86.4%, 98.8% 95.2%, 98.9% 99.2%,
+        95.2% 99.5%, 88.4% 98.8%, 80.1% 99.4%, 71.4% 98.8%, 62.2% 99.5%, 52.1% 98.9%,
+        42.4% 99.4%, 32.2% 98.8%, 22.3% 99.4%, 13.4% 98.8%, 5.2% 99.5%, 0.8% 99%,
+        1.2% 93.2%, 0.5% 84.1%, 1.1% 74.3%, 0.4% 64.1%, 1% 53.2%, 0.4% 42.3%,
+        1.1% 31.4%, 0.4% 20.2%, 1% 11.1%);
+    --torn-tab: polygon(
+        2% 16%, 8% 4%, 17% 10%, 28% 2%, 40% 8%, 53% 1%, 66% 8%, 79% 2%, 91% 9%, 98% 4%,
+        99.2% 88%, 92% 97%, 81% 90%, 69% 98%, 56% 92%, 43% 98%, 30% 91%, 18% 97%, 7% 90%, 1% 96%);
+}
+
+/* scattered doodles in the canvas gaps, behind the paper sheets */
+#app {
+    position: relative;
+    isolation: isolate;
+}
+#app::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image: url("paper-doodles.svg");
+    background-size: 900px 1200px;
+    background-position: 18px 4px;
+    background-repeat: repeat;
+    opacity: .72;
+}
+
+/* one continuous bright canvas under every panel page */
+body {
+    background:
+        radial-gradient(ellipse 60% 48% at 5% 3%, #ffe36e 0%, rgba(255, 227, 110, 0) 66%),
+        radial-gradient(ellipse 55% 47% at 96% 0%, #b7e5ff 0%, rgba(183, 229, 255, 0) 66%),
+        radial-gradient(ellipse 48% 44% at 92% 88%, #ffc0dc 0%, rgba(255, 192, 220, 0) 64%),
+        radial-gradient(ellipse 52% 45% at 7% 96%, #d4f39d 0%, rgba(212, 243, 157, 0) 66%),
+        radial-gradient(ellipse 40% 44% at 52% 48%, #fff2c8 0%, rgba(255, 242, 200, 0) 72%),
+        #f7f3ea !important;
+    background-attachment: fixed !important;
+}
+body::after { opacity: .55; -webkit-text-stroke-color: rgba(20, 20, 20, .075); }
+
+/* ---- navigation as torn paper index tabs ------------------------------------------------------------- */
+.mu-tabs {
+    position: relative !important;
+    top: auto !important;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 9px 11px !important;
+    margin: 0 0 26px !important;
+    padding: 8px 0 10px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    overflow: visible !important;
+}
+.mu-tab {
+    position: relative;
+    padding: 7px 15px 8px !important;
+    min-height: 0;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background-color: #fffdf4 !important;
+    background-image: var(--paper-grain) !important;
+    background-size: var(--paper-texture-size) !important;
+    color: #3a3a34 !important;
+    font-size: .83rem !important;
+    font-weight: 720 !important;
+    clip-path: var(--torn-tab);
+    filter: drop-shadow(1px 1px 0 rgba(70, 50, 20, .12)) drop-shadow(0 3px 5px rgba(70, 50, 20, .12));
+    transform: rotate(var(--tab-rot, 0deg));
+    transition: background-color .14s, color .14s, transform .14s;
+}
+.mu-tab:nth-child(3n+1) { --tab-rot: -.7deg; }
+.mu-tab:nth-child(3n+2) { --tab-rot: .45deg; }
+.mu-tab:nth-child(3n) { --tab-rot: -.25deg; }
+.mu-tab::before { background: #ff5c35 !important; opacity: 1 !important; }
+.mu-tab:nth-child(4n+2)::before { background: #2e5bff !important; }
+.mu-tab:nth-child(4n+3)::before { background: #c28a00 !important; }
+.mu-tab:nth-child(4n)::before { background: #8e63ff !important; }
+.mu-tab.mu-active {
+    background-color: #fff0a6 !important;
+    background-image: var(--paper-grain) !important;
+    color: #141414 !important;
+    clip-path: var(--torn-tab);
+    transform: rotate(-.9deg) translateY(-1px);
+}
+.mu-tab.mu-active::before { background: #141414 !important; }
+.mu-tab:focus-visible { clip-path: none; outline: 2px solid #ff5c35; outline-offset: 3px; }
+
+/* ---- the collage grid: uneven sections, dense packing, room to breathe ------------------------------- */
+#mu-main {
+    display: grid !important;
+    grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+    grid-auto-flow: dense;
+    gap: 34px 30px !important;
+    align-items: start !important;
+    padding: 0 0 34px !important;
+    min-width: 0;
+}
+/* inner wrappers of a section group stay transparent to its grid */
+.mu-group > div:not([class]) { display: contents !important; }
+
+#mu-main .mu-card {
+    position: relative;
+    grid-column: span 6;
+    min-width: 0;
+    margin: 0 !important;
+    padding: 26px 28px 27px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    overflow: visible !important;
+    --mu-rot: 0deg;
+    --paper: var(--paper-cream);
+    transform: rotate(var(--mu-rot));
+    filter: drop-shadow(1px 2px 0 rgba(80, 60, 28, .10)) drop-shadow(4px 7px 10px rgba(70, 50, 20, .1));
+    transition: transform .16s ease, filter .16s ease;
+}
+#mu-main .mu-card:nth-child(3n+1) { --mu-rot: -.55deg; }
+#mu-main .mu-card:nth-child(3n+2) { --mu-rot: .45deg; }
+#mu-main .mu-card:nth-child(3n) { --mu-rot: -.25deg; }
+#mu-main .mu-card:nth-child(4n+1) { --paper: var(--paper-lemon); }
+#mu-main .mu-card:nth-child(4n+2) { --paper: var(--paper-sky); }
+#mu-main .mu-card:nth-child(4n+3) { --paper: var(--paper-peach); }
+#mu-main .mu-card:nth-child(4n) { --paper: var(--paper-lilac); }
+
+/* the paper sheet itself: flat tinted stock, fibre grain, ripped outline and
+   lift shadow, instead of a rounded colour box */
+#mu-main .mu-card::before {
+    content: "" !important;
+    position: absolute !important;
+    inset: 0 !important;
+    z-index: 0 !important;
+    display: block !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background-color: var(--paper) !important;
+    background-image: var(--paper-grain) !important;
+    background-size: var(--paper-texture-size) !important;
+    box-shadow:
+        inset 0 0 30px rgba(116, 88, 42, .06),
+        inset 0 1px 0 rgba(255, 255, 255, .58) !important;
+    clip-path: var(--torn-1);
+    pointer-events: none;
+}
+#mu-main .mu-card:nth-child(3n+2)::before { clip-path: var(--torn-2); }
+#mu-main .mu-card:nth-child(3n)::before { clip-path: var(--torn-3); }
+#mu-main .mu-card::after {
+    content: "" !important;
+    display: block !important;
+    position: absolute !important;
+    top: -12px !important;
+    left: 28px !important;
+    right: auto !important;
+    bottom: auto !important;
+    z-index: 2 !important;
+    width: 86px !important;
+    height: 23px !important;
+    border-radius: 0 !important;
+    background-color: rgba(255, 230, 138, .84) !important;
+    background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, .45) 0 7px, transparent 7px 14px) !important;
+    background-size: auto !important;
+    clip-path: polygon(3% 8%, 97% 0, 100% 88%, 55% 100%, 2% 92%) !important;
+    transform: rotate(-3.5deg);
+    filter: drop-shadow(0 1px 1px rgba(60, 45, 20, .16)) !important;
+    opacity: .92;
+    pointer-events: none;
+}
+#mu-main .mu-card:nth-child(3n+2)::after {
+    right: 30px !important;
+    left: auto !important;
+    background-color: rgba(191, 232, 255, .84) !important;
+    clip-path: polygon(2% 10%, 96% 2%, 100% 94%, 48% 100%, 3% 88%) !important;
+    transform: rotate(3deg);
+}
+#mu-main .mu-card:nth-child(3n)::after {
+    top: -10px !important;
+    left: 42% !important;
+    width: 78px !important;
+    background-color: rgba(255, 203, 224, .8) !important;
+    transform: rotate(-1.5deg);
+}
+#mu-main .mu-card > * { position: relative; z-index: 1; }
+
+#mu-main .mu-card h2 {
+    margin-bottom: 12px;
+    color: #141414;
+    font-size: .8rem;
+    font-weight: 850;
+    letter-spacing: .055em;
+}
+#mu-main .mu-card h2::before {
+    width: 10px;
+    height: 10px;
+    flex: 0 0 10px;
+    border-radius: 50%;
+    background: #ff5c35;
+    opacity: 1;
+}
+#mu-main .mu-card:nth-child(3n+2) h2::before { background: #2e5bff; }
+#mu-main .mu-card:nth-child(3n) h2::before { background: #a26a00; }
+
+#mu-main .mu-card h3 {
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+    color: #141414;
+    font-size: .8rem;
+    font-weight: 800;
+    letter-spacing: .02em;
+}
+#mu-main .mu-card h3::before { content: "— "; color: rgba(20, 20, 20, .45); }
+
+/* ---- overview placement: staggered widths, nothing in a uniform matrix ------------------------------ */
+#mu-main .st-collage {
+    grid-column: 1 / -1;
+    display: grid !important;
+    grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+    grid-auto-flow: dense;
+    gap: 34px 30px !important;
+    align-items: start !important;
+    min-width: 0;
+    width: 100%;
+}
+#mu-main .st-collage > .st-piece {
+    grid-row: auto !important;
+    grid-column: span 6;
+    margin: 0 !important;
+    --mu-rot: 0deg;
+}
+@media (min-width: 861px) {
+    #mu-main #st-hero {
+        grid-column: 1 / span 7;
+        padding: 34px 38px 32px !important;
+        margin-top: 4px !important;
+        --paper: var(--paper-lemon);
+    }
+    #mu-main #st-data { grid-column: 8 / span 5; margin-top: 46px !important; --paper: var(--paper-sky); }
+    #mu-main #st-vitals { grid-column: 1 / span 5; --paper: var(--paper-lilac); }
+    #mu-main #st-rates { grid-column: 6 / span 7; margin-top: 14px !important; --paper: var(--paper-sky); }
+    #mu-main #st-traffic { grid-column: 1 / span 5; --paper: var(--paper-lime); }
+    #mu-main #st-wifi { grid-column: 6 / span 4; margin-top: 20px !important; --paper: var(--paper-peach); }
+    #mu-main #st-vpn { grid-column: 10 / span 3; margin-top: 48px !important; --paper: var(--paper-rose); }
+    #mu-main #st-recovery { grid-column: 2 / span 10; margin-top: 10px !important; --paper: var(--paper-cream); }
+}
+
+/* ---- every other page: same collage grammar, per-section widths and offsets ------------------------- */
+@media (min-width: 861px) {
+    #mu-main #mu-md { grid-column: 1 / span 7; padding: 32px 34px 30px !important; --paper: var(--paper-lemon); }
+    #mu-main #mu-apn { grid-column: 8 / span 5; margin-top: 38px !important; --paper: var(--paper-sky); }
+    #mu-main #mu-sim { grid-column: 1 / span 4; --paper: var(--paper-mint); }
+    #mu-main #mu-locks { grid-column: 5 / span 8; margin-top: 12px !important; --paper: var(--paper-peach); }
+    #mu-main #mu-radio { grid-column: 1 / span 4; --paper: var(--paper-lilac); }
+    #mu-main #mu-voice { grid-column: 5 / span 4; margin-top: 24px !important; --paper: var(--paper-lime); }
+    #mu-main #mu-ttl { grid-column: 9 / span 4; --paper: var(--paper-sky); }
+    #mu-main #mu-tcp { grid-column: 1 / span 4; --paper: var(--paper-rose); }
+    #mu-main #mu-ussd { grid-column: 5 / span 8; margin-top: 18px !important; --paper: var(--paper-cream); }
+    #mu-main #mu-recovery { grid-column: 2 / span 10; --paper: var(--paper-cream); }
+
+    #mu-main #mu-sms-send { grid-column: 1 / span 5; --paper: var(--paper-sky); }
+    #mu-main #mu-sms-list { grid-column: 6 / span 7; margin-top: 30px !important; --paper: var(--paper-cream); }
+    #mu-main #mu-sms-forward { grid-column: 1 / span 5; --paper: var(--paper-peach); }
+    #mu-main #mu-sms-forward-log { grid-column: 6 / span 7; margin-top: 22px !important; --paper: var(--paper-lilac); }
+
+    #mu-main #mu-at { grid-column: 1 / span 7; --paper: var(--paper-lemon); }
+    #mu-main #mu-at-history { grid-column: 8 / span 5; margin-top: 36px !important; --paper: var(--paper-sky); }
+
+    #mu-main #mu-traffic { grid-column: 1 / span 7; --paper: var(--paper-lime); }
+    #mu-main #mu-traffic-set { grid-column: 8 / span 5; margin-top: 30px !important; --paper: var(--paper-peach); }
+    #mu-main #mu-traffic-days { grid-column: 2 / span 10; --paper: var(--paper-cream); }
+
+    #mu-main #mu-hotspot { grid-column: 1 / span 7; --paper: var(--paper-peach); }
+    #mu-main #mu-wifi-client { grid-column: 8 / span 5; margin-top: 32px !important; --paper: var(--paper-sky); }
+
+    #mu-main #mu-vpn { grid-column: 1 / span 12; --paper: var(--paper-rose); }
+    #mu-main #mu-vpn-profiles { grid-column: 1 / span 7; --paper: var(--paper-cream); }
+    #mu-main #mu-vpn-subs { grid-column: 8 / span 5; margin-top: 26px !important; --paper: var(--paper-sky); }
+    #mu-main #mu-vpn-engines { grid-column: 1 / span 4; --paper: var(--paper-lilac); }
+    #mu-main #mu-vpn-settings { grid-column: 5 / span 8; margin-top: 18px !important; --paper: var(--paper-lemon); }
+    #mu-main #mu-vpn-log { grid-column: 2 / span 10; --paper: var(--paper-mint); }
+
+    #mu-main #mu-power { grid-column: 1 / span 5; --paper: var(--paper-rose); }
+    #mu-main #mu-power-profiles { grid-column: 6 / span 7; margin-top: 28px !important; --paper: var(--paper-sky); }
+    #mu-main #mu-led { grid-column: 1 / span 4; --paper: var(--paper-peach); }
+    #mu-main #mu-zram { grid-column: 5 / span 4; margin-top: 22px !important; --paper: var(--paper-lilac); }
+    #mu-main #mu-cpu { grid-column: 9 / span 4; --paper: var(--paper-lime); }
+    #mu-main #mu-cpuv { grid-column: 3 / span 7; --paper: var(--paper-cream); }
+
+    #mu-main #mu-sys { grid-column: 1 / span 7; --paper: var(--paper-sky); }
+    #mu-main #mu-boot { grid-column: 8 / span 5; margin-top: 34px !important; --paper: var(--paper-peach); }
+    #mu-main #mu-lan { grid-column: 1 / span 12; --paper: var(--paper-mint); }
+    #mu-main #mu-docker { grid-column: 1 / span 5; --paper: var(--paper-lilac); }
+    #mu-main #mu-logs { grid-column: 6 / span 7; margin-top: 26px !important; --paper: var(--paper-lemon); }
+
+    #mu-main #mu-updates { grid-column: 1 / span 7; --paper: var(--paper-lemon); }
+    #mu-main #mu-kernel { grid-column: 8 / span 5; margin-top: 32px !important; --paper: var(--paper-sky); }
+    #mu-main #mu-mirror { grid-column: 1 / span 4; --paper: var(--paper-peach); }
+    #mu-main #mu-extras { grid-column: 5 / span 8; margin-top: 24px !important; --paper: var(--paper-mint); }
+    #mu-main #mu-packages { grid-column: 2 / span 10; --paper: var(--paper-lilac); }
+
+    #mu-main #mu-backup-export { grid-column: 1 / span 7; --paper: var(--paper-lemon); }
+    #mu-main #mu-backup-import { grid-column: 8 / span 5; margin-top: 34px !important; --paper: var(--paper-rose); }
+}
+
+/* ---- tags, labels and small scraps also cut from paper ---------------------------------------------- */
+.st-pill,
+.st-chip {
+    padding: 4px 12px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background-color: #fffdf4 !important;
+    background-image: var(--paper-grain) !important;
+    background-size: var(--paper-texture-size) !important;
+    color: #141414 !important;
+    font-size: .74rem;
+    font-weight: 780;
+    clip-path: var(--torn-tab);
+    filter: drop-shadow(0 1px 1px rgba(60, 45, 20, .16));
+    transform: rotate(var(--chip-rot, -.7deg));
+}
+.st-chip:nth-child(even) { --chip-rot: .6deg; }
+.st-pill-ink {
+    background-color: #141414 !important;
+    background-image: var(--paper-grain) !important;
+    color: #d7f25b !important;
+}
+.st-pill-soft { background-color: #fffaf0 !important; }
+.st-data-addr {
+    border: 1px dashed rgba(20, 20, 20, .18);
+    border-radius: 4px 11px 5px 10px;
+    background: rgba(255, 253, 244, .66);
+}
+.st-hero-note {
+    border-radius: 4px 12px 5px 11px;
+    background: rgba(255, 253, 244, .62);
+}
+.st-traffic-head .st-pill { transform: rotate(1.2deg); }
+.st-ssid,
+.st-operator { color: #141414; }
+.st-ring::before { background: #fffdf4; }
+.st-progress { background: rgba(20, 20, 20, .09); box-shadow: inset 0 0 0 1px rgba(20, 20, 20, .05); }
+.st-sensor-track { background: rgba(20, 20, 20, .1); }
+.st-chart-grid line { stroke: rgba(20, 20, 20, .1); }
+.st-rate-row { border-top-color: rgba(20, 20, 20, .13); }
+.st-recovery-row .mu-note { background: rgba(255, 253, 244, .46); }
+
+/* inner notes and messages look like scraps of the same paper stock */
+.mu-note,
+.mu-msg {
+    border: 0 !important;
+    border-radius: 3px 10px 4px 9px !important;
+    background-color: rgba(255, 253, 244, .72) !important;
+    background-image: var(--paper-grain);
+    background-size: var(--paper-texture-size);
+    box-shadow: 0 1px 2px rgba(60, 45, 20, .08);
+}
+.mu-note.mu-warn { background-color: #fff1c4 !important; color: #7c4b00 !important; }
+.mu-note.mu-error { background-color: #ffe1e6 !important; color: #a02135 !important; }
+.mu-note.mu-danger-box {
+    background-color: #ffe1e1 !important;
+    color: #9e2032 !important;
+}
+.mu-check.mu-band,
+details summary {
+    border: 0 !important;
+    border-radius: 4px 10px 5px 9px !important;
+    background-color: rgba(255, 253, 244, .74) !important;
+    background-image: var(--paper-grain);
+    background-size: var(--paper-texture-size);
+    box-shadow: 0 1px 2px rgba(60, 45, 20, .1) !important;
+}
+.mu-table th {
+    background: rgba(255, 253, 244, .58) !important;
+    border-radius: 3px 7px 3px 6px !important;
+}
+.mu-pre {
+    border-radius: 4px 12px 5px 11px !important;
+    background: #1c2420 !important;
+}
+
+/* ---- controls stay crisp ink stamps, buttons have paper-cut offset ---------------------------------- */
+.mu-btn {
+    border-radius: 3px 9px 4px 8px !important;
+    background-color: #fffdf4 !important;
+    background-image: var(--paper-grain);
+    background-size: var(--paper-texture-size);
+    box-shadow: 2px 2px 0 rgba(20, 20, 20, .16) !important;
+}
+.mu-btn.mu-primary {
+    background-color: #141414 !important;
+    color: #d7f25b !important;
+    box-shadow: 2px 2px 0 #ff5c35 !important;
+}
+.mu-btn.mu-danger {
+    background-color: #ffe1e6 !important;
+    color: #a02135 !important;
+    box-shadow: 2px 2px 0 rgba(160, 33, 53, .16) !important;
+}
+.mu-btn.mu-danger.mu-primary {
+    background-color: #c62c43 !important;
+    color: #fff !important;
+}
+.mu-btn:disabled { box-shadow: none !important; }
+
+/* ---- the fixed background job slip is paper too ------------------------------------------------------ */
+#mu-job-card {
+    background: transparent !important;
+    filter: drop-shadow(1px 2px 0 rgba(80, 60, 28, .12)) drop-shadow(5px 9px 14px rgba(60, 45, 20, .16));
+}
+#mu-job-card::before {
+    content: "" !important;
+    position: absolute !important;
+    inset: 0 !important;
+    z-index: 0 !important;
+    display: block !important;
+    background-color: var(--paper-cream) !important;
+    background-image: var(--paper-grain) !important;
+    background-size: var(--paper-texture-size) !important;
+    clip-path: var(--torn-2);
+    pointer-events: none;
+}
+#mu-job-card::after { display: none !important; }
+#mu-job-card > * { position: relative; z-index: 1; }
+
+/* stray notices sit in the collage as larger scraps, not a one-column speck */
+#mu-main > .mu-note,
+.mu-group > .mu-note { grid-column: span 5; margin: 0; align-self: start; }
+#mu-main > .mu-error,
+.mu-group > .mu-error { grid-column: 1 / -1 !important; }
+
+/* loading: blank paper while the first readings are on their way, never a
+   screen of em-dash bars */
+.st-collage.st-loading .st-operator,
+.st-collage.st-loading .st-carrier,
+.st-collage.st-loading .st-state,
+.st-collage.st-loading .st-traffic-used,
+.st-collage.st-loading .st-ssid,
+.st-collage.st-loading .st-vpn-big,
+.st-collage.st-loading .st-ring-v,
+.st-collage.st-loading .st-metric-v,
+.st-collage.st-loading .st-chart-stat strong,
+.st-collage.st-loading .mu-v,
+.st-collage.st-loading .mu-msg-text {
+    color: transparent !important;
+}
+.st-collage.st-loading .st-operator { position: relative; }
+.st-collage.st-loading .st-operator::after {
+    content: "正在读取设备状态…";
+    position: absolute;
+    left: 2px;
+    top: 42%;
+    color: rgba(20, 20, 20, .46);
+    font-size: .95rem;
+    font-weight: 700;
+    letter-spacing: .02em;
+    white-space: nowrap;
+}
+
+/* ---- responsive collage ----------------------------------------------------------------------------- */
+@media (max-width: 1180px) {
+    #mu-main,
+    #mu-main .st-collage { gap: 28px 24px !important; }
+    #mu-main .mu-card { padding: 23px 24px 24px !important; }
+    #mu-main #st-hero { padding: 29px 31px 28px !important; }
+}
+
+@media (max-width: 860px) {
+    #mu-main,
+    #mu-main .st-collage { gap: 24px 20px !important; }
+    #mu-main .mu-card { grid-column: span 6 !important; }
+    #mu-main #st-hero,
+    #mu-main #st-rates,
+    #mu-main #st-recovery,
+    #mu-main #mu-md,
+    #mu-main #mu-locks,
+    #mu-main #mu-ussd,
+    #mu-main #mu-sms-list,
+    #mu-main #mu-sms-forward-log,
+    #mu-main #mu-at,
+    #mu-main #mu-traffic,
+    #mu-main #mu-traffic-days,
+    #mu-main #mu-hotspot,
+    #mu-main #mu-vpn,
+    #mu-main #mu-vpn-profiles,
+    #mu-main #mu-vpn-settings,
+    #mu-main #mu-vpn-log,
+    #mu-main #mu-power-profiles,
+    #mu-main #mu-cpuv,
+    #mu-main #mu-sys,
+    #mu-main #mu-lan,
+    #mu-main #mu-logs,
+    #mu-main #mu-updates,
+    #mu-main #mu-extras,
+    #mu-main #mu-packages,
+    #mu-main #mu-backup-export { grid-column: 1 / -1 !important; }
+    #mu-main .mu-card { margin-top: 0 !important; }
+}
+
+@media (max-width: 760px) {
+    .mu-tabs {
+        position: fixed !important;
+        top: auto !important;
+        right: 10px !important;
+        bottom: calc(10px + env(safe-area-inset-bottom)) !important;
+        left: 10px !important;
+        z-index: 60;
+        flex-wrap: nowrap !important;
+        gap: 4px !important;
+        margin: 0 !important;
+        padding: 7px !important;
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        border-radius: 18px !important;
+        background: rgba(255, 253, 244, .94) !important;
+        box-shadow: var(--mu-shadow-pop) !important;
+        backdrop-filter: blur(16px) !important;
+        -webkit-backdrop-filter: blur(16px) !important;
+    }
+    .mu-tab {
+        flex: 1 0 auto;
+        padding: 8px 11px !important;
+        font-size: .69rem !important;
+        clip-path: none;
+        filter: none;
+        transform: none !important;
+        background: transparent !important;
+        background-image: none !important;
+    }
+    .mu-tab.mu-active {
+        background-color: #fff0a6 !important;
+        background-image: var(--paper-grain) !important;
+        clip-path: var(--torn-tab);
+    }
+    #mu-main,
+    #mu-main .st-collage { gap: 22px 18px !important; }
+    #mu-main .mu-card {
+        grid-column: 1 / -1 !important;
+        margin: 0 !important;
+        padding: 23px 21px 23px !important;
+    }
+    #mu-main #st-hero { padding: 27px 23px 25px !important; }
+    #mu-main .mu-card:nth-child(n) { --mu-rot: -.25deg; }
+    #mu-main .mu-card:nth-child(2n) { --mu-rot: .2deg; }
+    #mu-main #st-hero { --mu-rot: -.35deg !important; }
+}
+
+@media (hover: hover) {
+    #mu-main .mu-card:hover {
+        transform: rotate(0deg) translateY(-2px);
+        filter: drop-shadow(1px 2px 0 rgba(80, 60, 28, .12)) drop-shadow(5px 10px 14px rgba(60, 45, 20, .14));
+    }
+    .mu-tab:not(.mu-active):hover {
+        background-color: #fff8dd !important;
+        transform: rotate(0deg) translateY(-1px);
+    }
+}
+
+/* ---- one continuous single page: no tab strip, sections grouped by paper headings ------------------- */
+#mu-tabs { display: none !important; }
+
+#mu-main {
+    display: flex !important;
+    flex-direction: column;
+    gap: 36px !important;
+    align-items: stretch !important;
+    padding: 0 0 42px !important;
+}
+#mu-main .st-collage { width: 100%; }
+
+.mu-group {
+    display: grid !important;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-auto-flow: dense;
+    gap: 34px 30px;
+    align-items: start;
+    min-width: 0;
+    width: 100%;
+}
+.mu-group > div:not([class]) { display: contents; }
+.mu-group > .mu-card { grid-column: span 6; }
+
+.mu-group-head {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 6px 0 2px;
+    padding: 4px 2px 0;
+}
+.mu-group-dot {
+    flex: 0 0 14px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #ff5c35;
+    box-shadow: 2px 2px 0 #141414;
+    transform: rotate(-10deg);
+}
+.mu-group:nth-of-type(3n+1) .mu-group-dot { background: #2e5bff; }
+.mu-group:nth-of-type(3n) .mu-group-dot { background: #a26a00; }
+.mu-group-title {
+    display: inline-block !important;
+    flex: 0 0 auto;
+    margin: 0 !important;
+    padding: 0 6px 2px 0 !important;
+    background: linear-gradient(transparent 64%, rgba(255, 235, 130, .78) 64%);
+    color: #141414 !important;
+    font-size: clamp(1.45rem, 2.6vw, 2.1rem) !important;
+    font-weight: 900 !important;
+    line-height: 1.05 !important;
+    letter-spacing: -.045em !important;
+}
+.mu-group-title::before { display: none !important; }
+.mu-group-rule {
+    flex: 1 1 auto;
+    height: 7px;
+    align-self: center;
+    margin-top: 4px;
+    background-image: repeating-linear-gradient(90deg, rgba(20, 20, 20, .2) 0 9px, transparent 9px 17px);
+    opacity: .8;
+}
+
+@media (max-width: 1180px) {
+    #mu-main { gap: 28px !important; }
+    .mu-group { gap: 28px 24px; }
+}
+
+@media (max-width: 860px) {
+    #mu-main { gap: 24px !important; }
+    .mu-group { gap: 24px 20px; }
+    .mu-group > .mu-card { grid-column: span 6; }
+    .mu-group-title { font-size: clamp(1.3rem, 4vw, 1.7rem) !important; }
+}
+
+@media (max-width: 760px) {
+    #mu-main { gap: 22px !important; }
+    .mu-group { gap: 22px 18px; display: grid !important; }
+    .mu-group > .mu-card { grid-column: 1 / -1 !important; }
+    .mu-group-head { gap: 10px; }
+    .mu-group-title { font-size: 1.35rem !important; }
+}
+
+/* ---- our own control-centre layout: directory, search and task groups --------------------------------- */
+#mu-main > #mu-settings {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 36px !important;
+    width: 100%;
+    min-width: 0;
+}
+#mu-main #mu-settings .mu-card {
+    margin: 0 !important;
+    transform: rotate(var(--mu-rot));
+}
+#mu-main #mu-settings .mu-group { margin: 0; }
+
+#mu-main #mu-directory {
+    width: 100%;
+    padding: 24px 28px 24px !important;
+    --paper: var(--paper-cream);
+    --mu-rot: .2deg;
+    transform: rotate(.2deg);
+}
+.mu-dir-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+}
+.mu-dir-head h2 { margin-bottom: 8px; }
+.mu-dir-count {
+    color: rgba(20, 20, 20, .56);
+    font-size: .74rem;
+    font-weight: 720;
+    font-variant-numeric: tabular-nums;
+}
+.mu-dir-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 4px 0 14px;
+}
+#mu-main #mu-dir-input {
+    flex: 1 1 auto;
+    width: 100%;
+    max-width: none;
+    padding: 11px 15px;
+    border-radius: 14px 14px 14px 5px;
+    font-size: .9rem;
+}
+.mu-dir-clear { flex: 0 0 auto; min-height: 38px; margin: 0 !important; }
+.mu-dir-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(235px, 1fr));
+    gap: 14px 20px;
+}
+.mu-dir-cat {
+    min-width: 0;
+    padding-top: 8px;
+    border-top: 1px dashed rgba(20, 20, 20, .18);
+}
+.mu-dir-cat-title {
+    display: block;
+    margin-bottom: 6px;
+    color: #141414;
+    font-size: .82rem;
+    font-weight: 850;
+    letter-spacing: .015em;
+}
+.mu-dir-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.mu-dir-link {
+    padding: 4px 10px 5px;
+    border: 0;
+    border-radius: 3px 8px 4px 7px;
+    background: rgba(255, 253, 244, .82);
+    color: #2c2c26;
+    font: inherit;
+    font-size: .77rem;
+    font-weight: 720;
+    line-height: 1.35;
+    text-align: left;
+    cursor: pointer;
+    box-shadow: 1px 1px 0 rgba(20, 20, 20, .14);
+    transform: rotate(-.45deg);
+    transition: background .13s, transform .13s, box-shadow .13s;
+}
+.mu-dir-link:nth-child(3n+2) { transform: rotate(.4deg); }
+.mu-dir-link:nth-child(3n) { transform: rotate(-.2deg); }
+.mu-dir-link:hover {
+    background: #fff0a6;
+    transform: rotate(0deg) translateY(-1px);
+    box-shadow: 2px 2px 0 rgba(20, 20, 20, .16);
+}
+.mu-dir-link:focus-visible { outline: 2px solid #ff5c35; outline-offset: 2px; }
+.mu-dir-result { margin: 10px 0 0 !important; }
+.mu-dir-result[hidden],
+.mu-dir-list.mu-search-hidden { display: none !important; }
+
+#mu-main .mu-card.mu-search-hidden,
+#mu-main .mu-group.mu-search-hidden,
+#mu-main .st-collage.mu-search-hidden { display: none !important; }
+
+#mu-dir-fab {
+    position: fixed !important;
+    right: 22px;
+    bottom: 22px;
+    z-index: 70;
+    margin: 0 !important;
+    padding: 10px 16px !important;
+    border: 0 !important;
+    border-radius: 14px 14px 4px 14px !important;
+    background: #141414 !important;
+    color: #d7f25b !important;
+    font-size: .82rem !important;
+    font-weight: 820 !important;
+    box-shadow: 3px 3px 0 #ff5c35 !important;
+    transform: rotate(-1.2deg);
+}
+
+@keyframes mu-dir-flash {
+    0%, 100% { filter: drop-shadow(1px 2px 0 rgba(80, 60, 28, .10)) drop-shadow(4px 7px 10px rgba(70, 50, 20, .1)); }
+    35% { filter: drop-shadow(2px 3px 0 #ff5c35) drop-shadow(0 0 24px rgba(255, 92, 53, .8)); }
+}
+#mu-main .mu-card.mu-dir-flash { animation: mu-dir-flash 1.6s ease 1; }
+
+@media (min-width: 861px) {
+    #sec-connection #mu-md { grid-column: 1 / span 7; }
+    #sec-connection #mu-apn { grid-column: 8 / span 5; }
+    #sec-connection #mu-sim { grid-column: 1 / span 4; }
+    #sec-connection #mu-hotspot { grid-column: 5 / span 4; }
+    #sec-connection #mu-wifi-client { grid-column: 9 / span 4; }
+    #sec-connection #mu-vpn { grid-column: 1 / span 12; }
+    #sec-connection #mu-vpn-profiles { grid-column: 1 / span 7; }
+    #sec-connection #mu-vpn-subs { grid-column: 8 / span 5; }
+    #sec-connection #mu-vpn-engines { grid-column: 1 / span 4; }
+    #sec-connection #mu-vpn-settings { grid-column: 5 / span 4; }
+    #sec-connection #mu-vpn-log { grid-column: 9 / span 4; }
+
+    #sec-usage #mu-traffic { grid-column: 1 / span 7; }
+    #sec-usage #mu-traffic-set { grid-column: 8 / span 5; }
+    #sec-usage #mu-traffic-days { grid-column: 2 / span 10; }
+
+    #sec-messages #mu-sms-send { grid-column: 1 / span 5; }
+    #sec-messages #mu-sms-list { grid-column: 6 / span 7; }
+    #sec-messages #mu-sms-forward { grid-column: 1 / span 7; }
+    #sec-messages #mu-sms-forward-log { grid-column: 8 / span 5; }
+    #sec-messages #mu-ussd { grid-column: 2 / span 10; }
+
+    #sec-tuning #mu-locks { grid-column: 1 / span 7; }
+    #sec-tuning #mu-radio { grid-column: 8 / span 5; }
+    #sec-tuning #mu-voice { grid-column: 1 / span 4; }
+    #sec-tuning #mu-ttl { grid-column: 5 / span 4; }
+    #sec-tuning #mu-tcp { grid-column: 9 / span 4; }
+    #sec-tuning #mu-at { grid-column: 1 / span 7; }
+    #sec-tuning #mu-at-history { grid-column: 8 / span 5; }
+
+    #sec-power #mu-power { grid-column: 1 / span 5; }
+    #sec-power #mu-power-profiles { grid-column: 6 / span 7; }
+    #sec-power #mu-cpu { grid-column: 1 / span 4; }
+    #sec-power #mu-cpuv { grid-column: 5 / span 4; }
+    #sec-power #mu-led { grid-column: 9 / span 4; }
+    #sec-power #mu-zram { grid-column: 2 / span 10; }
+
+    #sec-system #mu-sys { grid-column: 1 / span 6; }
+    #sec-system #mu-boot { grid-column: 7 / span 6; }
+    #sec-system #mu-lan { grid-column: 1 / span 7; }
+    #sec-system #mu-logs { grid-column: 8 / span 5; }
+    #sec-system #mu-docker { grid-column: 1 / span 12; }
+
+    #sec-updates #mu-updates { grid-column: 1 / span 7; }
+    #sec-updates #mu-kernel { grid-column: 8 / span 5; }
+    #sec-updates #mu-mirror { grid-column: 1 / span 4; }
+    #sec-updates #mu-extras { grid-column: 5 / span 8; }
+    #sec-updates #mu-packages { grid-column: 1 / span 7; }
+    #sec-updates #mu-backup-export { grid-column: 1 / span 7; }
+    #sec-updates #mu-backup-import { grid-column: 8 / span 5; }
+}
+
+@media (max-width: 860px) {
+    #mu-main #mu-settings .mu-group .mu-card { grid-column: span 6 !important; }
+    #mu-main #mu-settings { gap: 26px; }
+    #mu-main #mu-directory { padding: 20px 20px !important; }
+    .mu-dir-list { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+}
+@media (max-width: 760px) {
+    #mu-main #mu-settings .mu-group .mu-card { grid-column: 1 / -1 !important; }
+    #mu-main #mu-directory { padding: 18px 15px !important; }
+    .mu-dir-search { flex-wrap: wrap; }
+    .mu-dir-list { grid-template-columns: 1fr; }
+    #mu-dir-fab { right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); padding: 9px 13px !important; font-size: .76rem !important; }
+}

@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1200" viewBox="0 0 900 1200" fill="none">
+  <g opacity=".62" stroke-linecap="round" stroke-linejoin="round">
+    <!-- ink sparkle cluster -->
+    <g stroke="#141414" stroke-width="3">
+      <path d="M72 82v30M57 97h30"/>
+      <path d="M108 122v16M100 130h16"/>
+      <path d="M48 132l7 8M55 132l-7 8"/>
+    </g>
+    <!-- coral wavy line -->
+    <path stroke="#ff5c35" stroke-width="5" d="M508 88c18-16 36-16 54 0s36 16 54 0 36-16 54 0 36 16 54 0 36-16 54 0"/>
+    <!-- blue hand-drawn circle -->
+    <path stroke="#2e5bff" stroke-width="4" d="M736 248c18-14 46-8 54 14 8 24-10 48-38 48-28 0-46-20-38-42 7-20 34-32 62-20"/>
+    <!-- olive arrow -->
+    <path stroke="#738800" stroke-width="4" d="M542 352c46-40 104-54 168-42M676 286l38 24-44 16"/>
+    <!-- purple loop -->
+    <path stroke="#8e63ff" stroke-width="4" d="M64 390c26-28 70-25 72 12 2 34-44 40-52 12-8-28 38-56 88-28 50 28 14 76-34 64-48-12-46-66 8-82"/>
+    <!-- scattered dot cluster -->
+    <g fill="#141414">
+      <circle cx="630" cy="548" r="5"/><circle cx="662" cy="570" r="3.5"/>
+      <circle cx="608" cy="576" r="2.5"/><circle cx="690" cy="538" r="2.8"/>
+    </g>
+    <g fill="#ff5c35">
+      <circle cx="676" cy="588" r="4"/><circle cx="716" cy="562" r="2.5"/>
+    </g>
+    <!-- pink circled plus -->
+    <circle cx="720" cy="772" r="27" stroke="#e05688" stroke-width="4"/>
+    <path stroke="#e05688" stroke-width="4" d="M706 772h28M720 758v28"/>
+    <!-- purple zigzag -->
+    <path stroke="#8e63ff" stroke-width="4" d="M742 932l24-20 22 22 24-20 22 22 24-20"/>
+    <!-- olive star outline -->
+    <path stroke="#738800" stroke-width="4" d="M430 910l14 30 33 4-24 22 6 33-29-16-29 16 6-33-24-22 33-4z"/>
+    <!-- dotted arc -->
+    <path stroke="#141414" stroke-width="3" stroke-dasharray="2 14" d="M68 1054c42-56 138-58 186-8"/>
+    <!-- coral cross -->
+    <path stroke="#ff5c35" stroke-width="4" d="M314 1082l22 22M336 1082l-22 22"/>
+    <!-- small blue circles -->
+    <circle cx="112" cy="1060" r="3" fill="#2e5bff"/>
+    <circle cx="86" cy="1088" r="4.5" fill="#2e5bff"/>
+    <circle cx="610" cy="1028" r="3" fill="#738800"/>
+    <circle cx="640" cy="1004" r="2.5" fill="#738800"/>
+  </g>
+  <!-- two washi scraps -->
+  <g opacity=".55">
+    <g transform="rotate(-9 178 700)">
+      <path fill="#ffe680" d="M128 686l100 4-2 26-101-5z"/>
+      <path stroke="#ffffff" stroke-opacity=".55" stroke-width="5" d="M140 686l4 27M158 687l4 27M176 688l4 27M194 689l4 27M212 690l4 27"/>
+    </g>
+    <g transform="rotate(7 590 1180)">
+      <path fill="#bfe8ff" d="M544 1168l96-4 2 25-97 4z"/>
+      <path stroke="#ffffff" stroke-opacity=".5" stroke-width="4" d="M558 1166l1 25M575 1165l1 25M592 1165l1 25M609 1164l1 25"/>
+    </g>
+  </g>
+</svg>

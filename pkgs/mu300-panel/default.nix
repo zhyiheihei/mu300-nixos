@@ -1,6 +1,6 @@
 { pkgs, mu300-linux, lib ? pkgs.lib }:
 # The project's Cockpit page with the pieces the Ubuntu image leaves to its
-# packaging: translations and a phone-width stylesheet.
+# packaging: translations and this repository's dashboard theme stylesheet.
 #
 # Translations reach the page two ways. cockpit-ws answers /cockpit/<page>/po.js
 # from the po.<lang>.js next to it, choosing the language by the CockpitLang
@@ -14,9 +14,14 @@ pkgs.runCommand "mu300-cockpit-page" {
   cp -a ${mu300-linux}/rootfs/panel/cockpit/mu300/. $out/share/cockpit/mu300/
   chmod -R u+w $out/share/cockpit/mu300
 
-  # the phone layout is an addition to the page's own stylesheet: it only
-  # applies below 700px, so the desktop rendering is untouched
-  cat ${./mobile.css} >> $out/share/cockpit/mu300/mu300.css
+  # Replace the upstream plain stylesheet with the themed one. The page's DOM
+  # classes stay untouched, so the panel's logic and i18n tests do not depend on
+  # which stylesheet is installed.
+  cp ${./theme.css} $out/share/cockpit/mu300/mu300.css
+  cat ${./studio.css} >> $out/share/cockpit/mu300/mu300.css
+  cat ${./paper.css} >> $out/share/cockpit/mu300/mu300.css
+  cp ${./paper-doodles.svg} $out/share/cockpit/mu300/paper-doodles.svg
+  cp ${./studio.js} $out/share/cockpit/mu300/studio.js
 
   ${pkgs.python3}/bin/python3 ${./mk-po.py} ${./i18n} zh_CN $out/share/cockpit/mu300
   ${pkgs.python3}/bin/python3 ${./patch-index.py} $out/share/cockpit/mu300/index.html

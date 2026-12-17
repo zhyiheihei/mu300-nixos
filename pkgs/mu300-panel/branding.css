@@ -1,0 +1,342 @@
+/* Cockpit shell theme for the MU300 board: the same bone-paper, ink and
+   lemon/coral palette as the MU300 panel, so the sidebar, top bar and page
+   read as one surface even when the browser asks for a dark colour scheme. */
+
+:root, :root:root, .pf-v6-theme-dark {
+    color-scheme: light !important;
+    --color-background: #fffdf8 !important;
+    --color-body-background: #f7f4ec !important;
+    --color-text: #141414 !important;
+    --color-text-light: #8a8478 !important;
+    --color-text-lighter: #77736a !important;
+    --color-secondary-text: #31312e !important;
+    --color-primary: #d94420 !important;
+    --color-primary-active: #b83515 !important;
+    --color-link: #c94420 !important;
+    --color-link-active: #a82f12 !important;
+    --color-border: rgba(20, 20, 20, .14) !important;
+    --color-input-background: #fffdf8 !important;
+    --color-input: #141414 !important;
+    --color-danger: #d42d45 !important;
+    --color-error-background: #ffe3e8 !important;
+    --color-error: #a02135 !important;
+    --color-status-danger-background: #ffe3e8 !important;
+    --color-status-danger-text: #a02135 !important;
+    --color-status-danger-accent: #d42d45 !important;
+    --ct-topnav-background: #f7f4ec !important;
+    --ct-color-nav-menu: #f7f4ec !important;
+    --ct-color-nav-search: #141414 !important;
+    --ct-color-nav-highlight: #141414 !important;
+    --ct-color-nav-highlight-text: #d7f25b !important;
+    --ct-color-bg: #f7f4ec !important;
+    --ct-color-text: #141414 !important;
+    --ct-color-subtle-copy: #77736a !important;
+    --ct-color-link: #c94420 !important;
+    --ct-color-link-visited: #9b3e75 !important;
+    --ct-color-border: rgba(20, 20, 20, .14) !important;
+    --ct-color-list-bg: transparent !important;
+    --ct-color-list-border: transparent !important;
+    --ct-color-list-text: #141414 !important;
+    --ct-color-list-link: #141414 !important;
+    --ct-color-list-hover-bg: rgba(255, 255, 255, .6) !important;
+    --ct-color-list-hover-text: #141414 !important;
+    --ct-color-list-active-bg: #141414 !important;
+    --ct-color-list-active-text: #d7f25b !important;
+    --ct-color-list-active-border: #ff5c35 !important;
+    --ct-color-list-selected-bg: #141414 !important;
+    --ct-color-list-selected-text: #d7f25b !important;
+    --ct-color-list-selected-border: #ff5c35 !important;
+    --ct-color-host-accent: #ff5c35 !important;
+    --pf-t--global--background--color--primary--default: #f7f4ec !important;
+    --pf-t--global--background--color--secondary--default: #fffdf8 !important;
+    --pf-t--global--background--color--floating--default: #fffdf8 !important;
+    --pf-t--global--background--color--control--default: #fffdf8 !important;
+    --pf-t--global--background--color--primary--hover: #fff1c8 !important;
+    --pf-t--global--background--color--secondary--hover: #fff3d8 !important;
+    --pf-t--global--text--color--regular: #141414 !important;
+    --pf-t--global--text--color--subtle: #77736a !important;
+    --pf-t--global--text--color--link--default: #c94420 !important;
+    --pf-t--global--border--color--default: rgba(20, 20, 20, .14) !important;
+    --pf-t--global--border--color--subtle: rgba(20, 20, 20, .09) !important;
+    --pf-t--global--color--brand--default: #ff5c35 !important;
+    --pf-t--global--color--brand--hover: #e94b28 !important;
+    --pf-t--global--color--brand--clicked: #cc3c1d !important;
+}
+
+html, body {
+    background-color: #f7f3ea !important;
+    color: #141414 !important;
+}
+
+body {
+    background:
+        radial-gradient(rgba(95, 70, 35, .045) .55px, transparent .9px) 0 0 / 5px 5px,
+        radial-gradient(rgba(255, 255, 255, .4) .7px, transparent 1px) 0 0 / 7px 7px,
+        radial-gradient(ellipse 34% 32% at 0% 0%, rgba(255, 224, 106, .28) 0%, rgba(255, 224, 106, 0) 70%),
+        radial-gradient(ellipse 30% 30% at 0% 100%, rgba(212, 243, 157, .24) 0%, rgba(212, 243, 157, 0) 70%),
+        #f7f3ea !important;
+    background-attachment: fixed !important;
+}
+
+#shell,
+#shell #main,
+#shell #main.page {
+    background: transparent !important;
+    color: #141414 !important;
+}
+
+#shell #main.page > #nav-system,
+#shell #main.page > #nav-hosts,
+#shell #main.page > #topnav,
+#shell #main.page > #hosts-sel {
+    background: transparent !important;
+}
+
+/* top bar */
+#shell #topnav .pf-v6-c-masthead {
+    border-bottom: 1px solid rgba(20, 20, 20, .1) !important;
+    background: rgba(247, 244, 236, .84) !important;
+    color: #141414 !important;
+    backdrop-filter: blur(16px) saturate(1.2);
+    -webkit-backdrop-filter: blur(16px) saturate(1.2);
+}
+#shell #topnav a,
+#shell #topnav button,
+#shell #topnav .pf-v6-c-button,
+#shell #topnav .pf-v6-c-menu-toggle {
+    color: #141414 !important;
+}
+#shell #topnav a:hover,
+#shell #topnav button:hover,
+#shell #topnav .pf-v6-c-button:hover {
+    color: #d94420 !important;
+}
+
+/* host switcher on the top-left */
+#shell #hosts-sel,
+#shell #hosts-sel .ct-switcher,
+#shell #hosts-sel .ct-switcher * {
+    color: #141414 !important;
+}
+#shell #hosts-sel button,
+#shell #hosts-sel .pf-v6-c-button,
+#shell #hosts-sel .pf-v6-c-menu-toggle {
+    border: 0 !important;
+    background: transparent !important;
+    color: #141414 !important;
+    box-shadow: none !important;
+}
+#shell #hosts-sel .ct-switcher {
+    display: flex !important;
+    align-items: center;
+    gap: 8px;
+    background: transparent !important;
+}
+#shell #hosts-sel .ct-switcher::before {
+    content: "M";
+    display: inline-grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 34px;
+    height: 34px;
+    border-radius: 12px 12px 12px 4px;
+    background: #141414;
+    color: #d7f25b;
+    font: 900 15px/1 "Avenir Next", "Helvetica Neue", "Segoe UI", sans-serif;
+    letter-spacing: -.02em;
+    box-shadow: 4px 4px 0 #ff5c35;
+    transform: rotate(-4deg);
+}
+
+/* sidebar */
+#shell #nav-system,
+#shell #nav-system #host-apps,
+#shell #nav-system .pf-v6-c-nav,
+#shell #nav-system .pf-v6-c-nav__section,
+#shell #nav-system .pf-v6-c-nav__list,
+#shell #nav-system .nav-group-heading {
+    background: transparent !important;
+    color: #141414 !important;
+}
+
+#shell #nav-system {
+    border-right: 1px dashed rgba(20, 20, 20, .12) !important;
+}
+
+#shell #host-apps .pf-v6-c-nav__section-title {
+    padding: 10px 14px 4px !important;
+    color: #141414 !important;
+    font-size: .75rem !important;
+    font-weight: 850 !important;
+    letter-spacing: .08em !important;
+}
+
+#shell #host-apps .pf-v6-c-nav__link {
+    margin: 2px 10px !important;
+    padding: 8px 12px !important;
+    border-radius: 12px !important;
+    color: #6d675e !important;
+    font-weight: 650 !important;
+    transition: background .13s, color .13s, box-shadow .13s;
+}
+#shell #host-apps .pf-v6-c-nav__link:hover {
+    background: rgba(255, 255, 255, .58) !important;
+    color: #141414 !important;
+}
+#shell #host-apps .pf-v6-c-nav__link.pf-m-current {
+    background: #141414 !important;
+    background-color: #141414 !important;
+    background-image: none !important;
+    border: 0 !important;
+    color: #d7f25b !important;
+    box-shadow: 3px 3px 0 #ff5c35 !important;
+    transform: rotate(-.5deg);
+    clip-path: polygon(1% 10%, 6% 2%, 18% 8%, 34% 1%, 52% 7%, 70% 2%, 88% 8%, 99% 3%, 98.6% 88%, 92% 97%, 76% 90%, 58% 98%, 40% 91%, 22% 97%, 8% 90%, 1.4% 95%);
+}
+#shell #host-apps .pf-v6-c-nav__link.pf-m-current *,
+#shell #host-apps .pf-v6-c-nav__link.pf-m-current .pf-v6-c-nav__link-text,
+#shell #host-apps .pf-v6-c-nav__link.pf-m-current .nav-item-name {
+    color: #d7f25b !important;
+}
+
+/* search input in the sidebar */
+#shell #nav-system input,
+#shell #nav-system .pf-v6-c-text-input-group,
+#shell #nav-system .pf-v6-c-search-input {
+    border: 0 !important;
+    border-radius: 13px !important;
+    background: #fffdf8 !important;
+    color: #141414 !important;
+    box-shadow: inset 0 0 0 1.5px rgba(20, 20, 20, .14) !important;
+}
+#shell #nav-system input::placeholder {
+    color: #77736a !important;
+    opacity: 1 !important;
+}
+#shell #nav-system .pf-v6-c-text-input-group__icon,
+#shell #nav-system .pf-v6-c-text-input-group__text {
+    color: #77736a !important;
+}
+
+/* dialogs, menus and popovers opened from the shell keep the paper palette */
+.pf-v6-c-menu,
+.pf-v6-c-dropdown__menu,
+.pf-v6-c-popover,
+.pf-v6-c-modal-box {
+    background: #fffdf8 !important;
+    color: #141414 !important;
+}
+.pf-v6-c-menu__item,
+.pf-v6-c-dropdown__menu-item {
+    color: #141414 !important;
+}
+.pf-v6-c-menu__item:hover,
+.pf-v6-c-dropdown__menu-item:hover {
+    background: #fff1c8 !important;
+    color: #141414 !important;
+}
+
+/* login screen: paper card on the same cream canvas instead of a dark panel */
+html body.login-pf {
+    background-color: #f7f4ec !important;
+    background-image:
+        radial-gradient(ellipse 58% 52% at 0% 0%, #ffe16b 0%, rgba(255, 225, 107, 0) 62%),
+        radial-gradient(ellipse 48% 46% at 100% 0%, #b6e3ff 0%, rgba(179, 227, 255, 0) 64%),
+        radial-gradient(ellipse 46% 40% at 18% 100%, #d8f3a2 0%, rgba(216, 243, 162, 0) 66%) !important;
+    color: #141414 !important;
+}
+.login-pf .container {
+    border-radius: 30px 30px 30px 10px !important;
+    background: #fffdf8 !important;
+    color: #141414 !important;
+    box-shadow: 0 24px 60px rgba(52, 42, 28, .18) !important;
+}
+.login-pf .container .details p:first-child {
+    border-color: rgba(20, 20, 20, .16) !important;
+}
+.login-pf .help-block,
+.login-pf #brand,
+.login-pf label {
+    color: #141414 !important;
+}
+.login-pf #brand {
+    font-weight: 900 !important;
+    letter-spacing: -.04em !important;
+}
+.login-pf #badge {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 66px !important;
+    block-size: 66px !important;
+    border-radius: 22px 22px 22px 7px !important;
+    background: #141414 !important;
+    box-shadow: 5px 5px 0 #ff5c35;
+}
+.login-pf #badge::before {
+    content: "M";
+    color: #d7f25b;
+    font: 900 28px/1 "Avenir Next", "Helvetica Neue", "Segoe UI", sans-serif;
+}
+.login-pf input {
+    border: 2px solid transparent !important;
+    border-radius: 13px !important;
+    background: #fffdf8 !important;
+    color: #141414 !important;
+    box-shadow: inset 0 0 0 1.5px rgba(20, 20, 20, .16) !important;
+}
+.login-pf input:focus {
+    border-color: #ff5c35 !important;
+    box-shadow: 0 0 0 4px rgba(255, 92, 53, .22) !important;
+}
+.login-pf .pf-v6-c-button.pf-m-primary {
+    border-radius: 12px;
+    background: #141414 !important;
+    color: #d7f25b !important;
+    box-shadow: 3px 3px 0 #ff5c35;
+}
+
+/* The panel is the whole workspace: no Cockpit sidebar or top bar, and the
+   active page fills the viewport so its paper canvas is the entire screen. */
+#shell {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    overflow: hidden !important;
+}
+#shell #sidebar-toggle,
+#shell #nav-system,
+#shell #nav-hosts,
+#shell #hosts-sel,
+#shell #topnav {
+    display: none !important;
+}
+#shell #main.page {
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+#shell #content {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    overflow: hidden !important;
+    transform: none !important;
+}
+#shell #content iframe.container-frame {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none !important;
+    border: 0 !important;
+    margin: 0 !important;
+}

@@ -197,6 +197,13 @@ in
       ];
     };
 
+    # Cockpit 372 picks up site branding from /etc/cockpit/branding; the shell
+    # and login page load it automatically, which is the only place outside
+    # the page's iframe where the sidebar and top bar can be restyled.
+    environment.etc."cockpit/branding/branding.css" = lib.mkIf cfg.panel {
+      source = ../pkgs/mu300-panel/branding.css;
+    };
+
     # cockpit-ws only serves /cockpit/<name>/ from $datadir/cockpit; point it at
     # the plugin directory. Defined in mu300-units.nix where systemd.services
     # already exists as one attrset; leaving settings on a non-existent unit
