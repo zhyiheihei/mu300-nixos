@@ -31,7 +31,7 @@ def bust(name):
     html = pattern.sub(lambda m: m.group(1) + name + "?v=" + version + m.group(1), html)
 
 
-for asset in ("mu300.css", "po.js", "i18n-boot.js", "mu300.js", "studio.js"):
+for asset in ("mu300.css", "po.js", "po.zh_CN.js", "i18n-boot.js", "mu300.js", "studio.js"):
     bust(asset)
 
 io.open(page, "w", encoding="utf-8").write(html)

@@ -34,6 +34,39 @@ let
   userland = import ../pkgs/mu300-userland.nix { inherit pkgs mu300-linux; };
   kernelModules = import ../pkgs/mu300-kernel-modules.nix { inherit lib pkgs mu300-kernel; };
   inherit (kernelModules.passthru) kernelRelease;
+
+  # The mutable settings live in /etc/mu300 and /etc/unisoc-modem on the tmpfs
+  # root; this snapshot on the disk is what mu300-identity restores before the
+  # first unit. It must mirror the trees (files and state directories, no
+  # generated store symlinks), and run whenever the panel or a script changes
+  # them, not only once at boot.
+  saveMu300State = pkgs.writeShellScript "mu300-save-state" ''
+    set -eu
+    exec 8>/run/mu300-save-state.lock
+    ${pkgs.util-linux}/bin/flock 8
+    root=/mnt/mu300-disk/.mu300/identity
+    mkdir -p "$root/etc"
+    save_one() {
+      src=$1 dst=$2 tmp=$3
+      rm -rf "$tmp"
+      mkdir -p "$tmp"
+      if [ -d "$src" ]; then
+        for item in "$src"/* "$src"/.[!.]* "$src"/..?*; do
+          [ -e "$item" ] || continue
+          [ ! -L "$item" ] || continue
+          ${pkgs.coreutils}/bin/cp -a "$item" "$tmp/"
+        done
+      fi
+      if [ -d "$dst" ] && ${pkgs.diffutils}/bin/diff -r -q "$tmp" "$dst" >/dev/null 2>&1; then
+        rm -rf "$tmp"
+        return 0
+      fi
+      rm -rf "$dst"
+      mv "$tmp" "$dst"
+    }
+    save_one /etc/mu300 "$root/etc/mu300" "$root/etc/mu300.new"
+    save_one /etc/unisoc-modem "$root/etc/unisoc-modem" "$root/etc/unisoc-modem.new"
+  '';
 in
 {
   imports = [
@@ -381,11 +414,23 @@ in
               ${utilLinuxMount}/bin/mountpoint -q /nix/persistent ||
                   ${utilLinuxMount}/bin/mount --bind /mnt/mu300-disk/persistent /nix/persistent || true
           fi
-          # settings the API and the scripts write (/etc/mu300: hotspot, APN,
-          # TTL/TCP, LED, tcp.conf …) belong to the device, not to one image
-          if [ -d "$I/etc/mu300" ]; then
-              ${pkgs.coreutils}/bin/cp -a "$I/etc/mu300/." /etc/mu300/
-          fi
+          # settings the API and the scripts write belong to the device, not
+          # to one image: /etc/mu300 (hotspot, APN, TTL/TCP, LED, power, CPU,
+          # SMS forwarding, VPN, ...) and /etc/unisoc-modem (lock state)
+          restore_tree() {
+              [ -d "$1" ] || return 0
+              ${pkgs.coreutils}/bin/mkdir -p "$2"
+              for item in "$1"/* "$1"/.[!.]* "$1"/..?*; do
+                  [ -e "$item" ] || continue
+                  name=''${item##*/}
+                  # The NixOS etc entries are store symlinks; restore the saved
+                  # regular file over them without ever following the link.
+                  ${pkgs.coreutils}/bin/rm -rf "$2/$name"
+                  ${pkgs.coreutils}/bin/cp -a "$item" "$2/"
+              done
+          }
+          restore_tree "$I/etc/mu300" /etc/mu300
+          restore_tree "$I/etc/unisoc-modem" /etc/unisoc-modem
         '';
       };
     };
@@ -417,18 +462,44 @@ in
           done
           ${pkgs.coreutils}/bin/chmod 600 "$I"/ssh/ssh_host_*_key 2>/dev/null || true
           [ -s /var/lib/mu300/bdaddr ] && ${pkgs.coreutils}/bin/cp -a /var/lib/mu300/bdaddr "$I/bdaddr" || true
-          ${pkgs.coreutils}/bin/mkdir -p "$I/etc/mu300"
-          # the snapshot mirrors /etc/mu300: a setting the API removed (tcp.set
-          # default deletes tcp.conf) must not come back on the next deploy
-          for f in "$I"/etc/mu300/*; do
-              [ -e "$f" ] || continue
-              [ -e "/etc/mu300/''${f##*/}" ] || ${pkgs.coreutils}/bin/rm -f "$f"
-          done
-          for f in /etc/mu300/*; do
-              [ -f "$f" ] && [ ! -L "$f" ] || continue
-              ${pkgs.coreutils}/bin/cp -a "$f" "$I/etc/mu300/"
-          done
+          ${saveMu300State}
         '';
+      };
+    };
+
+    systemd.services.mu300-settings-save = {
+      description = "MU300 mirror /etc/mu300 and /etc/unisoc-modem onto the disk";
+      unitConfig = {
+        DefaultDependencies = false;
+        ConditionPathIsMountPoint = "/mnt/mu300-disk";
+      };
+      after = [
+        "local-fs.target"
+        "mu300-identity.service"
+      ];
+      serviceConfig = {
+        Type = "oneshot";
+        ExecStart = "${saveMu300State}";
+      };
+    };
+
+    systemd.timers.mu300-settings-save = {
+      description = "MU300 keep settings saved while the system runs";
+      wantedBy = [ "multi-user.target" ];
+      timerConfig = {
+        Unit = "mu300-settings-save.service";
+        OnBootSec = "25s";
+        OnUnitActiveSec = "15s";
+        AccuracySec = "5s";
+      };
+    };
+
+    systemd.paths.mu300-settings-save = {
+      description = "MU300 save settings as soon as they change";
+      wantedBy = [ "multi-user.target" ];
+      pathConfig = {
+        Unit = "mu300-settings-save.service";
+        PathModified = [ "/etc/mu300" "/etc/unisoc-modem" "/etc/unisoc-modem/lock-state.d" ];
       };
     };
 
@@ -487,6 +558,10 @@ in
       "d /run/mu300 0755 root root -"
       "d /etc/mu300 0755 root root -"
       "f+ /etc/mu300/default-boot 0644 root root - linux"
+      # NixOS' etc activation can leave an empty /etc/resolv.conf on the tmpfs
+      # root; without the stub symlink resolved is "foreign" and every lookup
+      # (rsync-nix-sync-servers, apt-like tools, curl by name) fails.
+      "L+ /etc/resolv.conf - - - - /run/systemd/resolve/stub-resolv.conf"
       # journald keeps the log on the disk when this directory exists, which is
       # the only way to read a boot that never brought up the network
       "d /var/log/journal 0755 root systemd-journal - -"
@@ -501,13 +576,23 @@ in
         curl
         dnsmasq
         e2fsprogs
+        gawk
+        gnugrep
+        gnused
+        hostapd
+        i2c-tools
         iproute2
         iptables
+        jq
         kmod
+        msmtp
         nftables
+        openssl
         procps
         usbutils
         util-linux
+        wirelesstools
+        wpa_supplicant
         # util-linux splits mount/umount/mkswap into their own outputs; unit and
         # nixpkgs-generated paths name them, so they have to be in the closure
       ]
@@ -528,10 +613,11 @@ in
     system.activationScripts.mu300-userland = lib.mkIf cfg.tmpfsRoot {
       text = ''
         echo "MU300 userland into /opt/mu300" >&2
-        ${pkgs.coreutils}/bin/mkdir -p /opt /usr/libexec /nix/persistent/opt/mu300
-        ${pkgs.coreutils}/bin/rm -rf /opt/mu300 /usr/libexec/unisoc-modem
+        ${pkgs.coreutils}/bin/mkdir -p /opt /usr/lib /usr/libexec /usr/share /nix/persistent/opt/mu300
+        ${pkgs.coreutils}/bin/rm -rf /opt/mu300 /usr/libexec/unisoc-modem /usr/share/unisoc-modem
         ${pkgs.coreutils}/bin/cp -a ${userland}/opt/mu300 /opt/mu300
         ${pkgs.coreutils}/bin/cp -a ${userland}/usr/libexec/. /usr/libexec/
+        ${pkgs.coreutils}/bin/cp -a ${userland}/usr/share/. /usr/share/
         ${pkgs.coreutils}/bin/ln -sfn /nix/persistent/opt/mu300/android /opt/mu300/android
 
         # The module tree and the firmware are in the rootfs image there. depmod (wifi-start, extra-modules) writes
@@ -577,6 +663,13 @@ in
         "sshd.service"
       ];
       wantedBy = [ "multi-user.target" ];
+      path = with pkgs; [
+        coreutils
+        gzip
+        gnugrep
+        iproute2
+        util-linux
+      ];
       serviceConfig = {
         Type = "oneshot";
         RemainAfterExit = true;

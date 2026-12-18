@@ -40,14 +40,16 @@ BOOT_JS = """(function () {
         }
         return "";
     }
-    var pick = "en";
-    for (var i = 0; i < wanted.length && pick === "en"; i++) {
+    var pick = "";
+    for (var i = 0; i < wanted.length; i++) {
+        var tag = String(wanted[i] || "").toLowerCase().split(/[-_]/)[0];
+        if (tag === "en") { pick = "en"; break; }
         var hit = match(wanted[i]);
-        if (hit) pick = hit;
+        if (hit) { pick = hit; break; }
     }
-    if (pick === "en") return;
+    if (!pick || pick === "en") return;
     var cat = window.mu300_catalogs[pick];
-    document.documentElement.lang = pick;
+    document.documentElement.lang = pick.replace(/_/g, "-");
     if (window.cockpit && window.cockpit.locale) window.cockpit.locale(cat);
     else window.cockpit_po = cat;
 })();
@@ -90,7 +92,9 @@ def main():
     with open(po, "w", encoding="utf-8") as f:
         f.write("/* %s: generated from i18n/%s.json, %d strings */\n"
                 % (os.path.basename(po), lang, count))
-        f.write("window.cockpit_po = %s;\n" % body)
+        f.write("(function () { var catalog = %s;\n" % body)
+        f.write("if (window.cockpit && window.cockpit.locale) window.cockpit.locale(catalog);\n")
+        f.write("else window.cockpit_po = catalog; })();\n")
     print("%s: %d translated strings" % (po, count))
 
 

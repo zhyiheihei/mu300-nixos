@@ -19,17 +19,26 @@ let
     bash
     busybox
     coreutils
+    curl
     findutils
     gawk
     gnugrep
     gnused
+    gnutar
+    gzip
     hostapd
+    i2c-tools
     iproute2
     iw
     iptables
+    jq
     kmod
+    msmtp
     nftables
+    openssl
     procps
+    shadow
+    systemd
     util-linux
     (if builtins.elem "mount" pkgs.util-linux.outputs then pkgs.util-linux.mount else pkgs.util-linux)
     which
@@ -128,12 +137,20 @@ in
 
         mu300-hotspot = lib.mkIf cfg.wifi {
           description = "MU300 Wi-Fi hotspot";
-          unitConfig.ConditionPathExists = "/etc/mu300/hotspot.conf";
+          unitConfig.ConditionPathExists = [
+            "/etc/mu300/hotspot.conf"
+            "!/run/mu300/charging-boot"
+            "!/run/mu300-wifi-client.active"
+            "!/run/mu300-wifi-scan-mode"
+          ];
           after = [
             "mu300-wifi.service"
+            "mu300-wifi-client.service"
+            "mu300-wifi-scan-mode.service"
             "systemd-networkd.service"
           ];
           requires = [ "mu300-wifi.service" ];
+          conflicts = [ "wpa_supplicant.service" ];
           wantedBy = [ "multi-user.target" ];
           path = tools;
           serviceConfig = {
@@ -182,9 +199,13 @@ in
                 done
                 echo "regdomain $c still not set after the AP came up" >&2
               '')
+              "-/opt/mu300/bin/hotspot-verify"
               "/opt/mu300/bin/mu300-led wifi on"
             ];
-            ExecStopPost = "/opt/mu300/bin/mu300-led wifi off";
+            ExecStopPost = [
+              "/opt/mu300/bin/hotspot-stop"
+              "/opt/mu300/bin/mu300-led wifi off"
+            ];
             Restart = "on-failure";
             # Failures before the AP opens (wlan0 missing, hostapd refused) restart
             # here; a restart is only safe once the country has landed, so let it
@@ -210,6 +231,10 @@ in
             MU300_SMS_POOL = "/etc/mu300/sms-pool";
           };
           serviceConfig = {
+            # Forwarding is off unless the panel/config says enabled=1; a
+            # queued message from before a reboot is kicked before watching.
+            ExecCondition = "${pkgs.gnugrep}/bin/grep -qsx enabled=1 /etc/mu300/sms-forward.conf";
+            ExecStartPre = "-/opt/mu300/bin/mu300-sms-forward kick";
             ExecStart = "/opt/mu300/bin/sms watch /usr/libexec/unisoc-modem/forward-feed";
             StandardOutput = "null";
             StandardError = "journal";
@@ -388,6 +413,117 @@ in
           };
         };
 
+        # The saved performance profile / cores / lowlatency must be applied at
+        # boot as well as immediately by the panel.
+        mu300-cpu = {
+          description = "MU300 CPU: apply the saved performance profile";
+          unitConfig.ConditionPathExists = "/etc/mu300/cpu.conf";
+          after = [ "mu300-vendor.service" ];
+          wantedBy = [ "multi-user.target" ];
+          path = tools;
+          serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = true;
+            ExecStart = "/opt/mu300/bin/mu300-cpu apply";
+          };
+        };
+
+        # A clean shutdown keeps a trial voltage offset for the next boot; a
+        # crash/power cut leaves the armed mark and initramfs drops it.
+        mu300-cpu-voltage = {
+          description = "MU300 CPU voltage offset (EXPERIMENTAL): keep the offset across a clean shutdown";
+          unitConfig = {
+            DefaultDependencies = false;
+            RequiresMountsFor = "/mnt/mu300-disk";
+            Before = [ "shutdown.target" ];
+            Conflicts = [ "shutdown.target" ];
+          };
+          after = [ "local-fs.target" ];
+          wantedBy = [ "multi-user.target" ];
+          path = tools;
+          serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = true;
+            ExecStart = "${pkgs.coreutils}/bin/true";
+            ExecStop = "/opt/mu300/bin/mu300-cpu voltage shutdown";
+          };
+        };
+
+        mu300-cpu-voltage-good = {
+          description = "MU300 CPU voltage offset (EXPERIMENTAL): mark the offset of this boot good";
+          path = tools;
+          serviceConfig = {
+            Type = "oneshot";
+            ExecStart = "/opt/mu300/bin/mu300-cpu voltage mark-good";
+          };
+        };
+
+        mu300-lock-replay = {
+          description = "MU300 network locks: replay the saved ones";
+          unitConfig.ConditionPathExists = "/usr/libexec/unisoc-modem/boot-replay";
+          after = [ "mu300-atd.service" ];
+          wantedBy = [ "multi-user.target" ];
+          path = tools;
+          serviceConfig = {
+            Type = "oneshot";
+            TimeoutStartSec = "120s";
+            ExecStart = "/usr/libexec/unisoc-modem/boot-replay";
+          };
+        };
+
+        # Saved Wi-Fi client is joined before the hotspot starts; the driver
+        # cannot turn an AP interface back into a station without a reboot.
+        mu300-wifi-client = lib.mkIf cfg.wifi {
+          description = "MU300 join the saved Wi-Fi network (station mode)";
+          unitConfig.ConditionPathExists = "/etc/mu300/wifi-client.conf";
+          after = [
+            "mu300-wifi.service"
+            "systemd-networkd.service"
+          ];
+          wants = [ "mu300-wifi.service" ];
+          before = [ "mu300-hotspot.service" ];
+          wantedBy = [ "multi-user.target" ];
+          path = tools;
+          serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = true;
+            ExecStart = "/opt/mu300/bin/wifi-client up";
+            ExecStop = "/opt/mu300/bin/wifi-client release";
+          };
+        };
+
+        mu300-wifi-scan-mode = lib.mkIf cfg.wifi {
+          description = "MU300 Wi-Fi scan mode for this boot (hotspot off for 10 minutes at most)";
+          unitConfig.ConditionPathExists = "/etc/mu300/wifi-scan-mode";
+          after = [ "mu300-wifi.service" ];
+          wants = [ "mu300-wifi.service" ];
+          before = [ "mu300-hotspot.service" ];
+          wantedBy = [ "multi-user.target" ];
+          path = tools;
+          serviceConfig = {
+            Type = "oneshot";
+            ExecStart = "/opt/mu300/bin/wifi-client scan-mode boot";
+          };
+        };
+
+        mu300-power = {
+          description = "MU300 power profiles: idle radios when nobody is connected, charging boot";
+          after = [
+            "mu300-hotspot.service"
+            "mu300-mobile-data.service"
+            "mu300-buttons.service"
+          ];
+          wantedBy = [ "multi-user.target" ];
+          path = tools;
+          serviceConfig = {
+            Type = "simple";
+            ExecStart = "/opt/mu300/bin/mu300-power daemon";
+            Restart = "always";
+            RestartSec = 10;
+            TimeoutStopSec = 150;
+          };
+        };
+
         mu300-thermal-guard = {
           description = "MU300 thermal guard (cpufreq capping on kernels without SoC trip points)";
           wantedBy = [ "multi-user.target" ];
@@ -410,5 +546,14 @@ in
       })
     ];
 
+    systemd.timers.mu300-cpu-voltage-good = {
+      description = "MU300 CPU voltage offset (EXPERIMENTAL): mark the offset of this boot good after 10 minutes";
+      wantedBy = [ "timers.target" ];
+      timerConfig = {
+        Unit = "mu300-cpu-voltage-good.service";
+        OnBootSec = "10min";
+        AccuracySec = "10s";
+      };
+    };
   };
 }

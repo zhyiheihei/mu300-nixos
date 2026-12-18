@@ -19,6 +19,7 @@ let
     import json, re, sys
     page, catalog = sys.argv[1], sys.argv[2]
     src = open(page + "/mu300.js", encoding="utf-8").read()
+    src += open(page + "/studio.js", encoding="utf-8").read()
     calls = re.findall(r'_\s*\(\s*"((?:[^"\\]|\\.){1,400}?)"\s*\)', src)
     calls += re.findall(r"_\s*\(\s*'((?:[^'\\]|\\.){1,400}?)'\s*\)", src)
     strings = {s.replace("\\'", "'").replace('\\"', '"') for s in calls}
@@ -50,12 +51,13 @@ let
     }
 
     const cases = [
-        [["zh-CN", "zh", "en-US", "en"], "zh_CN"],
-        [["zh"], "zh_CN"],
-        [["zh-Hans-CN", "zh", "en"], "zh_CN"],
-        [["zh-TW", "zh"], "zh_CN"],
-        [["cmn-Hans-CN"], "zh_CN"],
-        [["zh-cn"], "zh_CN"],
+        [["zh-CN", "zh", "en-US", "en"], "zh-CN"],
+        [["zh"], "zh-CN"],
+        [["zh-Hans-CN", "zh", "en"], "zh-CN"],
+        [["zh-TW", "zh"], "zh-CN"],
+        [["cmn-Hans-CN"], "zh-CN"],
+        [["zh-cn"], "zh-CN"],
+        [["en-US", "zh-CN"], "en"],
         [["en-US", "en"], "en"],
         [["ja-JP", "ja"], "en"],
         [["de"], "en"],
@@ -63,7 +65,8 @@ let
     let failed = 0;
     for (const [languages, want] of cases) {
         const got = run(languages);
-        const ok = got.lang === want && (want === "en" ? got.applied === "" : got.applied === want);
+        const applied = want === "en" ? "" : want.replace("-", "_");
+        const ok = got.lang === want && got.applied === applied;
         if (!ok) failed++;
         console.log((ok ? "ok   " : "FAIL ") + JSON.stringify(languages) + " -> " + got.lang + " (" + (got.applied || "no catalog") + ")");
     }
@@ -84,7 +87,7 @@ pkgs.runCommand "mu300-panel-i18n-test"
     ${pkgs.python3}/bin/python3 ${coverage} ${page}/share/cockpit/mu300 ${catalog}
     grep -q 'i18n-boot.js' ${page}/share/cockpit/mu300/index.html || {
       echo "i18n-boot.js is not loaded by index.html" >&2; exit 1; }
-    grep -q 'window.cockpit_po' ${page}/share/cockpit/mu300/po.zh_CN.js || {
-      echo "po.zh_CN.js does not set window.cockpit_po" >&2; exit 1; }
+    grep -q 'cockpit.locale' ${page}/share/cockpit/mu300/po.zh_CN.js || {
+      echo "po.zh_CN.js does not call cockpit.locale" >&2; exit 1; }
     touch $out
   ''

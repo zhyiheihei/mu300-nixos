@@ -688,6 +688,8 @@ h3 {
 .mu-btn:disabled { opacity: .48; cursor: not-allowed; box-shadow: none; }
 .mu-btn.mu-busy { cursor: progress; }
 .mu-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 0; margin-top: 4px; }
+.mu-admin-form { gap: 8px; margin-top: 10px; }
+.mu-admin-form input { max-width: 240px; }
 
 /* ---- forms -------------------------------------------------------------------------------------------- */
 label {
@@ -761,6 +763,10 @@ input[type="file"]::file-selector-button {
     accent-color: var(--mu-coral);
     box-shadow: none;
     cursor: pointer;
+}
+.mu-check input[type="checkbox"]:focus-visible {
+    outline: 2px solid var(--mu-coral);
+    outline-offset: 2px;
 }
 .mu-actions .mu-check.mu-band {
     margin: 6px 7px 0 0;

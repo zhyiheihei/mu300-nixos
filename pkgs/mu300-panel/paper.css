@@ -292,8 +292,7 @@ body::after { opacity: .55; -webkit-text-stroke-color: rgba(20, 20, 20, .075); }
     #mu-main #st-vitals { grid-column: 1 / span 5; --paper: var(--paper-lilac); }
     #mu-main #st-rates { grid-column: 6 / span 7; margin-top: 14px !important; --paper: var(--paper-sky); }
     #mu-main #st-traffic { grid-column: 1 / span 5; --paper: var(--paper-lime); }
-    #mu-main #st-wifi { grid-column: 6 / span 4; margin-top: 20px !important; --paper: var(--paper-peach); }
-    #mu-main #st-vpn { grid-column: 10 / span 3; margin-top: 48px !important; --paper: var(--paper-rose); }
+    #mu-main #st-wifi { grid-column: 6 / span 7; margin-top: 20px !important; --paper: var(--paper-peach); }
     #mu-main #st-recovery { grid-column: 2 / span 10; margin-top: 10px !important; --paper: var(--paper-cream); }
 }
 
@@ -429,6 +428,7 @@ details summary {
 .mu-pre {
     border-radius: 4px 12px 5px 11px !important;
     background: #1c2420 !important;
+    color: #e8efe9 !important;
 }
 
 /* ---- controls stay crisp ink stamps, buttons have paper-cut offset ---------------------------------- */
@@ -498,7 +498,7 @@ details summary {
 }
 .st-collage.st-loading .st-operator { position: relative; }
 .st-collage.st-loading .st-operator::after {
-    content: "正在读取设备状态…";
+    content: "…";
     position: absolute;
     left: 2px;
     top: 42%;

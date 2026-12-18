@@ -599,7 +599,7 @@
     .st-collage { gap: 16px 18px; }
     .st-piece { --mu-rot: 0deg; margin: 0; padding: 22px 22px 20px; }
     #st-hero, #st-rates, #st-recovery { --mu-span: 12; }
-    #st-data, #st-vitals, #st-traffic, #st-wifi, #st-vpn { --mu-span: 6; }
+    #st-data, #st-vitals, #st-traffic, #st-wifi { --mu-span: 6; }
 }
 
 /* phone and narrow tablets: flowing dock layout */
@@ -612,7 +612,6 @@
         padding: 20px 17px 18px;
         --mu-shape: 26px !important;
     }
-    #st-wifi, #st-vpn { --mu-span: 6; }
     .st-operator { font-size: clamp(2.4rem, 11vw, 3.3rem); }
     .st-hero-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .st-gauges { gap: 6px; }

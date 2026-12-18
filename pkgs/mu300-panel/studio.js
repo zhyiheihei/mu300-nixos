@@ -82,9 +82,12 @@
         return b;
     }
     function note(text, cls) { return el('p', 'mu-note' + (cls ? ' ' + cls : ''), text); }
+    function smoothBehavior() {
+        return (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'auto' : 'smooth';
+    }
     function jump(id) {
         var target = document.getElementById(id);
-        if (target) { target.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+        if (target) { target.scrollIntoView({ behavior: smoothBehavior(), block: 'start' }); return; }
         if (!jump.tries || jump.tries < 8) {
             jump.tries = (jump.tries || 0) + 1;
             setTimeout(function () { jump(id); }, 250);
@@ -167,7 +170,7 @@
         var wrap = el('div', 'st-collage st-loading');
         root.appendChild(wrap);
         var stopped = false, timers = [], observer = null;
-        var state = { dataUp: false };
+        var state = { dataUp: false, wifiClientActive: false };
 
         function stop() {
             if (stopped) return;
@@ -205,7 +208,6 @@
             return v;
         }
         var mRsrp = metric('RSRP'), mRsrq = metric('RSRQ'), mUp = metric(_('Up for')), mTemp = metric(_('Peak temperature'));
-        var sigNote = hero.appendChild(el('p', 'st-hero-note'));
         wrap.appendChild(hero);
 
         /* ---- mobile data ----------------------------------------------------------------------------- */
@@ -226,7 +228,7 @@
             act(dataBtn, 'data.power', { state: up ? 'off' : 'on' }, {
                 confirm: up ? _('Turn mobile data off? Clients of the device lose the internet until it is on again.') : null,
                 ok: up ? _('Mobile data is off.') : _('Mobile data is on.'),
-                done: function () { refresh(); }
+                done: function () { [1500, 5000, 10000, 16000, 24000, 34000].forEach(function (ms) { setTimeout(refresh, ms); }); }
             });
         });
         data.appendChild(el('div', 'mu-actions')).appendChild(dataBtn);
@@ -328,13 +330,6 @@
         wifi.appendChild(el('div', 'mu-actions')).appendChild(button(_('Manage Wi-Fi'), function () { jump('mu-hotspot'); }));
         wrap.appendChild(wifi);
 
-        /* ---- VPN ------------------------------------------------------------------------------------- */
-        var vpn = el('section', 'mu-card st-piece st-vpn');
-        vpn.id = 'st-vpn';
-        vpn.appendChild(el('h2', null, _('VPN')));
-        var vpnBody = vpn.appendChild(el('div', 'st-vpn-body'));
-        wrap.appendChild(vpn);
-
         /* ---- recovery banner ------------------------------------------------------------------------- */
         var recovery = el('section', 'mu-card st-piece st-recovery');
         recovery.id = 'st-recovery';
@@ -369,15 +364,13 @@
             opName.style.display = cname ? '' : 'none';
             set(ratBadge, sig.rat || '—');
             regBadge.textContent = REG()[sig.registration] || sig.registration || '—';
-            var missingSignal = (sig.rsrp === null || sig.rsrp === undefined) && (sig.rsrq === null || sig.rsrq === undefined);
-            set(mRsrp, (sig.rsrp === null || sig.rsrp === undefined) ? '—' : sig.rsrp + ' dBm');
-            set(mRsrq, (sig.rsrq === null || sig.rsrq === undefined) ? '—' : sig.rsrq + ' dB');
+            var notReported = _('Not reported');
+            set(mRsrp, (sig.rsrp === null || sig.rsrp === undefined) ? notReported : sig.rsrp + ' dBm');
+            set(mRsrq, (sig.rsrq === null || sig.rsrq === undefined) ? notReported : sig.rsrq + ' dB');
             mUp.textContent = dur(o.uptime);
             var temps = (o.temperatures || []).filter(function (t) { return t && t.millicelsius > 0; });
             maxTemp = temps.length ? temps.reduce(function (a, b) { return b.millicelsius > a.millicelsius ? b : a; }) : null;
             mTemp.textContent = maxTemp ? tempC(maxTemp.millicelsius) : '—';
-            sigNote.textContent = missingSignal ? _('The modem firmware does not report signal strength (RSRP / RSRQ).') : '';
-            sigNote.style.display = missingSignal ? '' : 'none';
 
             /* mobile data */
             var d = o.data || {};
@@ -391,7 +384,12 @@
             dApn.value.textContent = dgv.apn ? String(dgv.apn) : _('Auto');
             dPdp.value.textContent = dgv.pdp ? String(dgv.pdp) : '—';
             dSim.value.textContent = dgv.sim ? ('SIM ' + (dgv.sim.active === 2 ? '2' : '1')) : '—';
-            dRoam.value.textContent = dgv.roaming_switch === undefined ? '—' : (dgv.roaming_switch ? _('Allowed') : _('Off'));
+            var roam = dgv.roaming;
+            if (roam && typeof roam === 'object') {
+                dRoam.value.textContent = roam.held ? _('Deferred (roaming)') : (roam.allowed ? _('Allowed') : _('Off'));
+            } else {
+                dRoam.value.textContent = dgv.roaming_switch === undefined ? '—' : (dgv.roaming_switch ? _('Allowed') : _('Off'));
+            }
 
             /* vitals */
             var mem = o.memory || {};
@@ -417,7 +415,8 @@
             var coresOnline = ((c && c.cores) || []).filter(function (x) { return x.online; }).length;
             gCpu.sub.textContent = c ? (coresOnline + ' ' + _('cores') + ' · ' + cpuProfileName(c.profile)) : '—';
             vDevice.value.textContent = deviceName(o.device);
-            vOs.value.textContent = [o.os, o.release].filter(Boolean).join(' ') || '—';
+            var osv = o.os || '', relv = o.release || '';
+            vOs.value.textContent = (relv && relv !== osv ? (osv + ' ' + relv).trim() : (osv || relv)) || '—';
             vKernel.value.textContent = o.kernel || '—';
             vHost.value.textContent = o.hostname || '—';
             vProfile.value.textContent = c ? cpuProfileName(c.profile) : '—';
@@ -452,10 +451,10 @@
                 var cycleUsed = cycle.used !== undefined ? Number(cycle.used) : Number(cycle.rx || 0) + Number(cycle.tx || 0) + Number(cycle.adj || 0);
                 var cap = t.cap || {};
                 var capBytes = Number(cap.bytes || 0);
-                var remaining = cap.remaining !== undefined ? Number(cap.remaining) : Math.max(0, capBytes - cycleUsed);
+                var remaining = capBytes > 0 ? Math.max(0, cap.remaining !== undefined ? Number(cap.remaining) : capBytes - cycleUsed) : null;
                 var tp = capBytes > 0 ? pct(cycleUsed, capBytes) : 0;
                 trUsed.textContent = bytes(cycleUsed);
-                trRemain.textContent = bytes(remaining) + ' ' + _('left');
+                trRemain.textContent = remaining === null ? '—' : (bytes(remaining) + ' ' + _('left'));
                 trBar.style.width = tp.toFixed(1) + '%';
                 trPct.textContent = tp.toFixed(1) + '%';
                 trDays.textContent = (cycle.days_left !== undefined && cycle.days_left !== null)
@@ -490,24 +489,6 @@
             });
         }
 
-        function paintVpn(r) {
-            clear(vpnBody);
-            if (!r || !r.installed) {
-                vpnBody.appendChild(el('div', 'st-vpn-big', _('Not installed')));
-                vpnBody.appendChild(note(_('The VPN module is not installed: see the VPN tab.')));
-                vpnBody.appendChild(el('div', 'mu-actions')).appendChild(button(_('Open VPN'), function () { jump('mu-vpn'); }));
-                return;
-            }
-            var s = r.status || {};
-            vpnBody.appendChild(row(_('Switch'), s.enabled ? _('On') : _('Off')).root);
-            vpnBody.appendChild(row(_('Running'), s.running ? _('Yes') : _('No')).root);
-            vpnBody.appendChild(row(_('Profile'), s.profile ? (s.profile.name || s.profile.id || '—') : null).root);
-            vpnBody.appendChild(row(_('Tunnel'), s.tunnel && s.tunnel.up ? _('up') : _('down')).root);
-            var ks = s.kill_switch || {};
-            vpnBody.appendChild(row(_('Kill switch'), (ks.setting ? _('On') : _('Off')) + ', ' + (ks.active ? _('active') : _('inactive'))).root);
-            vpnBody.appendChild(el('div', 'mu-actions')).appendChild(button(_('Open VPN'), function () { jump('mu-vpn'); }));
-        }
-
         function refresh() {
             if (stopped) return;
             API('overview', {}).then(function (o) {
@@ -526,8 +507,10 @@
                 var pData = has('data.get') ? API('data.get', {}).catch(function () { return null; }) : Promise.resolve(null);
                 var pCpu = has('cpu.get') ? API('cpu.get', {}).catch(function () { return null; }) : Promise.resolve(null);
                 var pWifi = has('wifi.get') ? API('wifi.get', {}).catch(function () { return null; }) : Promise.resolve(null);
-                Promise.all([pData, pCpu, pWifi]).then(function (res) {
+                var pWc = has('wificlient.status') ? API('wificlient.status', {}).catch(function () { return null; }) : Promise.resolve(null);
+                Promise.all([pData, pCpu, pWifi, pWc]).then(function (res) {
                     if (stopped || !wrap.isConnected) return;
+                    state.wifiClientActive = !!(res[3] && (res[3].active || res[3].connected));
                     paintOverview(o || {}, res[0], res[1]);
                     paintWifi(o || {}, res[2]);
                     wrap.classList.remove('st-loading');
@@ -543,14 +526,6 @@
             });
         }
 
-        function vpnRefresh() {
-            if (stopped || !has('vpn.status')) return;
-            API('vpn.status', {}).then(function (r) {
-                if (stopped || !wrap.isConnected) return;
-                paintVpn(r);
-            }, function () { if (!stopped && wrap.isConnected) paintVpn(null); });
-        }
-
         /* ---- live rates chart ------------------------------------------------------------------------ */
         var lastDev = null, histDown = [], histUp = [];
         function sampleRate(text) {
@@ -560,15 +535,20 @@
             if (dt <= 0) { lastDev = now; return; }
             var names = {
                 sipa_eth0: _('Mobile data'), sipa_eth8: _('Mobile data (SIM 2)'), 'br-lan': _('LAN'),
-                wlan0: _('Wi-Fi'), mu300vpn: _('VPN')
+                wlan0: _('Wi-Fi')
             };
             var list = [], down = 0, up = 0;
+            function isWan(n) {
+                // Only the uplink interfaces belong in the total: br-lan and
+                // wlan0 in AP mode repeat the same forwarded bytes.
+                return /^sipa_eth[0-9]*$/.test(n) || (n === 'wlan0' && state.wifiClientActive);
+            }
             Object.keys(now.dev).forEach(function (n) {
                 if (n === 'lo') return;
                 var cur = now.dev[n], prev = lastDev.dev[n];
                 var d = prev ? Math.max(0, (cur.rx - prev.rx) / dt) : 0;
                 var u = prev ? Math.max(0, (cur.tx - prev.tx) / dt) : 0;
-                down += d; up += u;
+                if (isWan(n)) { down += d; up += u; }
                 if (names[n] || d > 0 || u > 0) list.push({ name: names[n] || n, d: d, u: u });
             });
             lastDev = now;
@@ -599,9 +579,7 @@
             }, function () {});
         }
 
-        vpnRefresh();
         every(10000, refresh);
-        every(30000, vpnRefresh);
         every(2000, rateTick);
     }
 
@@ -615,15 +593,12 @@
         { id: 'sec-messages', title: 'Messages & queries' },
         { id: 'sec-tuning', title: 'Radio & diagnostics' },
         { id: 'sec-power', title: 'Power & hardware' },
-        { id: 'sec-system', title: 'System & services' },
-        { id: 'sec-updates', title: 'Updates & backup' }
+        { id: 'sec-system', title: 'System & services' }
     ];
 
     var SEARCH_ALIASES = {
         'mu-md': 'mobile data internet 移动数据 上网', 'mu-apn': 'apn 接入点', 'mu-sim': 'sim 卡 双卡',
         'mu-hotspot': 'hotspot 热点 wifi wi-fi ssid', 'mu-wifi-client': 'wifi client 无线 连接',
-        'mu-vpn': 'vpn 代理', 'mu-vpn-profiles': 'vpn 配置', 'mu-vpn-subs': 'vpn 订阅',
-        'mu-vpn-engines': 'vpn 引擎', 'mu-vpn-settings': 'vpn 设置', 'mu-vpn-log': 'vpn 日志',
         'mu-traffic': 'traffic 流量 用量', 'mu-traffic-set': 'cap billing 账期 上限 套餐', 'mu-traffic-days': 'history 历史',
         'mu-sms-send': 'sms 短信 发送', 'mu-sms-list': 'sms 短信 消息', 'mu-sms-forward': 'forward 转发',
         'mu-sms-forward-log': '推送日志 delivery log', 'mu-ussd': 'ussd 余额 查询',
@@ -631,11 +606,8 @@
         'mu-ttl': 'ttl 生存时间', 'mu-tcp': 'tcp 拥塞 cc', 'mu-at': 'at 终端 命令', 'mu-at-history': 'at 历史',
         'mu-power': 'power 电源 电池', 'mu-power-profiles': 'power profiles 电源配置',
         'mu-cpu': 'cpu 调频 调度 性能', 'mu-cpuv': 'cpu 电压 offset', 'mu-led': 'led 灯',
-        'mu-zram': 'zram 压缩 swap 内存', 'mu-sys': 'system 系统 主机名 时间', 'mu-boot': 'boot 启动 内核',
-        'mu-lan': 'lan usb adb 网络', 'mu-logs': 'logs 日志 dmesg', 'mu-docker': 'docker 容器',
-        'mu-updates': 'update 更新 升级', 'mu-kernel': 'kernel 内核', 'mu-mirror': 'mirror 镜像 源',
-        'mu-extras': 'extra 扩展', 'mu-packages': 'packages 软件包',
-        'mu-backup-export': 'backup export 备份', 'mu-backup-import': 'restore import 恢复 导入'
+        'mu-sys': 'system 系统 主机名 时间',
+        'mu-logs': 'logs 日志 dmesg', 'mu-docker': 'docker 容器'
     };
 
     function escHtml(s) {
@@ -652,7 +624,7 @@
         var input = el('input', 'mu-dir-input');
         input.id = 'mu-dir-input';
         input.type = 'search';
-        input.placeholder = _('Search settings, e.g. APN, bands, SMS, updates');
+        input.placeholder = _('Search settings, e.g. APN, bands, SMS, AT');
         input.autocomplete = 'off';
         input.spellcheck = false;
         searchWrap.appendChild(input);
@@ -668,7 +640,7 @@
         root.appendChild(dir);
 
         var fab = button(_('Settings directory'), function () {
-            dir.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            dir.scrollIntoView({ behavior: smoothBehavior(), block: 'start' });
             setTimeout(function () { input.focus(); }, 350);
         }, 'mu-dir-fab');
         fab.id = 'mu-dir-fab';
@@ -721,6 +693,7 @@
                 var catTitle = titleEl ? titleEl.textContent.trim() : '';
                 var links = [];
                 Array.prototype.forEach.call(cards, function (card) {
+                    if (!card.isConnected) return;
                     if (!card.id) card.id = 'mu-auto-' + (++autoId);
                     var h = card.querySelector('h2');
                     var label = h ? h.textContent.trim() : card.id;
@@ -738,8 +711,8 @@
             var b = e.target && e.target.closest ? e.target.closest('.mu-dir-link') : null;
             if (!b) return;
             var target = document.getElementById(b.getAttribute('data-target'));
-            if (!target) return;
-            target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            if (!target) { refreshDirectory(); result.hidden = false; result.textContent = _('That setting is not available.'); return; }
+            target.scrollIntoView({ behavior: smoothBehavior(), block: 'center' });
             target.classList.remove('mu-dir-flash');
             void target.offsetWidth;
             target.classList.add('mu-dir-flash');
@@ -747,6 +720,70 @@
         });
 
         return { directory: dir, settings: settings, refresh: refreshDirectory, refreshSoon: function () { setTimeout(refreshDirectory, 80); }, schedule: function () { setTimeout(refreshDirectory, 1200); setTimeout(refreshDirectory, 3500); } };
+    }
+
+    function nixosSystemCard() {
+        var sc = el('section', 'mu-card');
+        sc.id = 'mu-sys';
+        sc.appendChild(el('h2', null, _('System')));
+        var sb = sc.appendChild(el('div'));
+        sb.appendChild(note(_('Host name, time zone, SSH and accounts are managed by the NixOS configuration.')));
+        var rRelease = row(_('Release')), rKernel = row(_('Kernel')), rHost = row(_('Host name')),
+            rTz = row(_('Time zone (Area/City, or UTC)')), rTime = row(_('Time on the device')), rSsh = row('SSH');
+        [rRelease, rKernel, rHost, rTz, rTime, rSsh].forEach(function (r) { sb.appendChild(r.root); });
+        function load() {
+            API('system.get', {}).then(function (o) {
+                set(rRelease.value, o.release);
+                set(rKernel.value, o.kernel);
+                set(rHost.value, o.hostname);
+                set(rTz.value, o.timezone);
+                rTime.value.textContent = o.time ? new Date(o.time * 1000).toLocaleString() : '—';
+                set(rSsh.value, o.ssh ? _('On') : _('Off'));
+            }, function (ex) { set(rRelease.value, M.errText(ex)); });
+        }
+        load();
+        sb.appendChild(el('div', 'mu-actions')).appendChild(button(_('Refresh'), load));
+        return sc;
+    }
+
+    function localizeWifiStatus(g) {
+        var card = g.querySelector('#mu-wifi-client');
+        if (!card) return;
+        function fix() {
+            Array.prototype.forEach.call(card.querySelectorAll('.mu-pre'), function (pre) {
+                var text = pre.textContent;
+                if (!/^mode\s+hotspot|^network\s+|^mode\s+client/m.test(text)) return;
+                var out = text
+                    .replace(/^mode\s+hotspot \(this device is the access point\)$/m, _('Mode: hotspot (this device is the access point)'))
+                    .replace(/^mode\s+client(?:\s*\((connected|disconnected|connecting)\))?$/m, function (line, st) {
+                        var stText = { connected: _('connected'), disconnected: _('disconnected'), connecting: _('connecting') }[st] || st;
+                        return _('Mode: client') + (st ? ' (' + stText + ')' : '');
+                    })
+                    .replace(/^network\s+(.+)$/m, function (line, name) {
+                        return window.cockpit ? window.cockpit.format(_('Network: $0'), name.trim()) : line;
+                    });
+                if (out !== text) pre.textContent = out;
+            });
+        }
+        var mo = new MutationObserver(fix);
+        mo.observe(card, { childList: true, subtree: true, characterData: true });
+        fix();
+    }
+
+    function localizeDocker(g) {
+        var card = g.querySelector('#mu-docker');
+        if (!card) return;
+        function fix() {
+            var r = card.querySelector('.mu-row');
+            var val = r ? r.querySelector('.mu-v') : null;
+            if (!val) return;
+            var names = { active: 'Running', inactive: 'Stopped', failed: 'Failed' };
+            var t = val.textContent.trim();
+            if (names[t]) val.textContent = _(names[t]);
+        }
+        var mo = new MutationObserver(fix);
+        mo.observe(card, { childList: true, subtree: true, characterData: true });
+        fix();
     }
 
     function allPage(root) {
@@ -782,13 +819,6 @@
             }
             return mobileStage;
         }
-        function fixKernelSelect(g) {
-            var ksel = g.querySelector('select#mu-kernel');
-            if (!ksel) return;
-            ksel.id = 'mu-kernel-choice';
-            var klbl = g.querySelector('label[for="mu-kernel"]');
-            if (klbl) klbl.htmlFor = 'mu-kernel-choice';
-        }
 
         var builders = [
             function () {
@@ -798,7 +828,7 @@
                 moveCard(st, g, 'mu-apn');
                 moveCard(st, g, 'mu-sim');
                 if (upstream.wifi) upstream.wifi(g);
-                if (upstream.vpn) upstream.vpn(g);
+                localizeWifiStatus(g);
                 return g;
             },
             function () {
@@ -828,18 +858,22 @@
             function () {
                 var g = makeGroup(GROUP_DEFS[4]);
                 if (upstream.power) upstream.power(g);
+                /* zram is NixOS's zramSwap, not the image's mu300-zram setting:
+                 * a runtime toggle here fought the generated zram generator. */
+                var oldZram = g.querySelector('#mu-zram');
+                if (oldZram) oldZram.parentNode.removeChild(oldZram);
                 return g;
             },
             function () {
                 var g = makeGroup(GROUP_DEFS[5]);
                 if (upstream.system) upstream.system(g);
-                return g;
-            },
-            function () {
-                var g = makeGroup(GROUP_DEFS[6]);
-                if (upstream.updates) upstream.updates(g);
-                fixKernelSelect(g);
-                if (upstream.backup) upstream.backup(g);
+                ['mu-lan', 'mu-sys', 'mu-boot'].forEach(function (id) {
+                    var old = g.querySelector('#' + id);
+                    if (old) old.parentNode.removeChild(old);
+                });
+                var head = g.querySelector('.mu-group-head');
+                g.insertBefore(nixosSystemCard(), head ? head.nextSibling : g.firstChild);
+                localizeDocker(g);
                 return g;
             }
         ];
@@ -867,8 +901,85 @@
     Object.keys(upstream).forEach(function (name) { M.pages[name] = allPage; });
     M.pages.overview = allPage;
     M.show = function (name) {
-        var target = { overview: 'st-hero', usage: 'mu-traffic', traffic: 'mu-traffic', wifi: 'mu-hotspot', vpn: 'mu-vpn',
-            mobile: 'mu-md', sms: 'mu-sms-send', at: 'mu-at', power: 'mu-power', system: 'mu-sys', updates: 'mu-updates', backup: 'mu-backup-export' }[name];
+        var target = { overview: 'st-hero', usage: 'mu-traffic', traffic: 'mu-traffic', wifi: 'mu-hotspot',
+            mobile: 'mu-md', sms: 'mu-sms-send', at: 'mu-at', power: 'mu-power', system: 'mu-sys' }[name];
         if (target) jump(target);
     };
+
+    /* The standalone page has no Cockpit top bar, so the usual "limited access"
+     * switch is not on screen. Ask for the account password once and go through
+     * Cockpit's Superuser bridge, which is what enables administrative spawns. */
+    function unlockAdmin(password) {
+        return new Promise(function (resolve, reject) {
+            if (!window.cockpit || typeof window.cockpit.dbus !== 'function') {
+                reject(new Error(_('Cockpit is not available')));
+                return;
+            }
+            var sup = window.cockpit.dbus(null, { bus: 'internal' }).proxy('cockpit.Superuser', '/superuser');
+            var settled = false;
+            function finish(ok, err) {
+                if (settled) return;
+                settled = true;
+                clearTimeout(timer);
+                if (ok) resolve(); else reject(err);
+            }
+            function stopBridge() { try { sup.Stop(); } catch (e) { /* already stopped */ } }
+            var timer = setTimeout(function () {
+                stopBridge();
+                finish(false, new Error(_('Unlocking administrative access timed out.')));
+            }, 15000);
+            sup.wait().then(function () {
+                if (sup.Current === 'root' || sup.Current === 'init') { finish(true); return; }
+                var bridges = Array.isArray(sup.Bridges) ? sup.Bridges : [];
+                var bridge = bridges.indexOf('sudo') !== -1 ? 'sudo' : (bridges[0] || 'sudo');
+                var prompted = false;
+                sup.addEventListener('Prompt', function () {
+                    if (prompted) {
+                        stopBridge();
+                        finish(false, new Error(_('The password was not accepted.')));
+                        return;
+                    }
+                    prompted = true;
+                    if (password) sup.Answer(password);
+                    else { stopBridge(); finish(false, new Error(_('Enter your account password.'))); }
+                });
+                sup.Start(bridge).then(function () { finish(true); }, function (ex) { finish(false, ex); });
+            }, function (ex) { finish(false, ex); });
+        });
+    }
+    function ensureAdminUnlock() {
+        var main = document.getElementById('mu-main');
+        if (!main || !window.MU300 || window.MU300.state.admin !== false) return;
+        var box = main.querySelector('.mu-danger-box');
+        if (!box || document.getElementById('mu-admin-form')) return;
+        box.textContent = _('Administrative access is off: unlock it below (your password is asked once).');
+        var form = el('div', 'mu-actions mu-admin-form');
+        form.id = 'mu-admin-form';
+        var pw = el('input');
+        pw.type = 'password';
+        pw.id = 'mu-admin-password';
+        pw.placeholder = _('Account password');
+        pw.autocomplete = 'current-password';
+        var btn = button(_('Unlock administrative access'), submit, 'mu-primary');
+        btn.id = 'mu-admin-unlock';
+        var err = note('', 'mu-error');
+        err.id = 'mu-admin-error';
+        err.hidden = true;
+        form.appendChild(pw);
+        form.appendChild(btn);
+        box.parentNode.insertBefore(form, box.nextSibling);
+        form.parentNode.insertBefore(err, form.nextSibling);
+        function submit() {
+            if (!pw.value) { err.textContent = _('Enter your account password.'); err.hidden = false; pw.focus(); return; }
+            btn.disabled = true;
+            err.hidden = true;
+            unlockAdmin(pw.value).then(function () { window.location.reload(); }, function (ex) {
+                btn.disabled = false;
+                err.textContent = (ex && (ex.message || ex.problem)) || _('Could not unlock administrative access.');
+                err.hidden = false;
+            });
+        }
+        pw.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
+    }
+    setInterval(ensureAdminUnlock, 500);
 }());

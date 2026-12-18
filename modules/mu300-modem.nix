@@ -30,6 +30,7 @@ let
     gnugrep
     gnused
     iproute2
+    jq
     kmod
     nftables
     procps

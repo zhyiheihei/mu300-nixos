@@ -327,6 +327,11 @@ in
     };
     systemd.services.mu300-traffic.serviceConfig = {
       PrivateDevices = false;
+      # mu300-traffic reads /proc/uptime and /proc/sys/kernel/random/boot_id
+      # for its counter base; the network hardening preset hides them with
+      # ProcSubset=pid and counting never starts.
+      ProcSubset = lib.mkForce "all";
+      ProtectProc = lib.mkForce "default";
       ReadWritePaths = [
         "/run"
         "/var/lib/mu300"
@@ -390,8 +395,114 @@ in
       ProtectProc = "default";
       ReadWritePaths = [
         "/run"
+        "/etc/mu300"
+        "/mnt/mu300-disk"
         "/sys/class/leds"
         "/var/lib/mu300"
+      ];
+    };
+
+    lantian.harden.mu300-cpu = {
+      enable = true;
+      enableConfinement = false;
+    };
+    systemd.services.mu300-cpu.serviceConfig = {
+      PrivateDevices = false;
+      ProtectKernelTunables = false;
+      ProtectSystem = lib.mkForce "no";
+      ProcSubset = "all";
+      ProtectProc = "default";
+      ReadWritePaths = [
+        "/run"
+        "/etc/mu300"
+        "/sys/devices/system/cpu"
+      ];
+    };
+
+    lantian.harden.mu300-cpu-voltage = {
+      enable = true;
+      enableConfinement = false;
+    };
+    systemd.services.mu300-cpu-voltage.serviceConfig = {
+      ReadWritePaths = [
+        "/run"
+        "/etc/mu300"
+        "/mnt/mu300-disk"
+      ];
+    };
+
+    lantian.harden.mu300-cpu-voltage-good = {
+      enable = true;
+      enableConfinement = false;
+    };
+    systemd.services.mu300-cpu-voltage-good.serviceConfig = {
+      ReadWritePaths = [
+        "/run"
+        "/mnt/mu300-disk"
+      ];
+    };
+
+    lantian.harden.mu300-lock-replay = {
+      enable = true;
+      enableConfinement = false;
+    };
+    systemd.services.mu300-lock-replay.serviceConfig = {
+      CapabilityBoundingSet = [ "CAP_DAC_OVERRIDE" ];
+      AmbientCapabilities = [ "CAP_DAC_OVERRIDE" ];
+      PrivateDevices = false;
+      ProcSubset = "all";
+      ProtectProc = "default";
+      ReadWritePaths = [
+        "/run"
+        "/etc/unisoc-modem"
+      ];
+    };
+
+    lantian.harden.mu300-wifi-client = lib.mkIf cfg.router.wifi {
+      enable = "network";
+      enableConfinement = false;
+    };
+    systemd.services.mu300-wifi-client.serviceConfig = lib.mkIf cfg.router.wifi {
+      PrivateDevices = false;
+      ProtectKernelTunables = false;
+      ProtectSystem = lib.mkForce "no";
+      ProcSubset = "all";
+      ProtectProc = "default";
+      ReadWritePaths = [
+        "/run"
+        "/etc/mu300"
+        "/var/lib/mu300"
+      ];
+    };
+
+    lantian.harden.mu300-wifi-scan-mode = lib.mkIf cfg.router.wifi {
+      enable = "network";
+      enableConfinement = false;
+    };
+    systemd.services.mu300-wifi-scan-mode.serviceConfig = lib.mkIf cfg.router.wifi {
+      PrivateDevices = false;
+      ProtectKernelTunables = false;
+      ReadWritePaths = [
+        "/run"
+        "/etc/mu300"
+      ];
+    };
+
+    lantian.harden.mu300-power = {
+      enable = "network";
+      enableConfinement = false;
+    };
+    systemd.services.mu300-power.serviceConfig = {
+      PrivateDevices = false;
+      ProtectKernelTunables = false;
+      ProtectSystem = lib.mkForce "no";
+      ProcSubset = "all";
+      ProtectProc = "default";
+      ReadWritePaths = [
+        "/run"
+        "/etc/mu300"
+        "/var/lib/mu300"
+        "/mnt/mu300-disk"
       ];
     };
 

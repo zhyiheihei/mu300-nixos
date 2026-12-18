@@ -24,5 +24,6 @@ pkgs.runCommand "mu300-cockpit-page" {
   cp ${./studio.js} $out/share/cockpit/mu300/studio.js
 
   ${pkgs.python3}/bin/python3 ${./mk-po.py} ${./i18n} zh_CN $out/share/cockpit/mu300
+  ${pkgs.python3}/bin/python3 ${./patch-page.py} $out/share/cockpit/mu300/mu300.js
   ${pkgs.python3}/bin/python3 ${./patch-index.py} $out/share/cockpit/mu300/index.html
 ''
