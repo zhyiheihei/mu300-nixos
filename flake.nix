@@ -8,14 +8,14 @@
     # The project this board is reverse-engineered from: the initramfs, the
     # installer, /opt/mu300 and the systemd units come from its tag.
     mu300-linux = {
-      url = "github:dikeckaan/mu300-linux/v2026.12.09.1";
+      url = "github:dikeckaan/mu300-linux/v2026.12.21.1";
       flake = false;
     };
 
     # Kernel bundle of that release: Image, the module tree of the project's
     # 7.3 kernel and its generic ramdisk.
     mu300-kernel = {
-      url = "https://github.com/dikeckaan/mu300-linux/releases/download/v2026.12.09.1/mu300-kernel-7.3.tar.gz";
+      url = "https://github.com/dikeckaan/mu300-linux/releases/download/v2026.12.21.1/mu300-kernel-7.3.tar.gz";
       flake = false;
     };
   };
